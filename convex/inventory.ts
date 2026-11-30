@@ -9,7 +9,9 @@ import {
 import {
   getConsumptionRate,
   getDosageWeekly,
+  getEffectiveGroupRate,
   getGroupRate,
+  getGroupStateForDosages,
 } from "../lib/supplement-utils";
 import { bottleDoc } from "./bottles";
 
@@ -167,12 +169,26 @@ export const listForHousehold = query({
         })
       );
 
+      const groupLedger = getGroupStateForDosages(
+        memberData.map((m) => ({
+          supplementId: m.supplement._id as string,
+          bottles: m.bottles,
+        })),
+        g.anchoredAt,
+        dosages,
+        now,
+        g.drainMode === "manualOpen" ? "manualOpen" : "fifo"
+      );
+
       return {
         ...g,
         members: memberData,
         takers,
         dosages,
-        consumptionRate: getGroupRate(weeklies),
+        consumptionRate: getEffectiveGroupRate(
+          groupLedger,
+          getGroupRate(weeklies)
+        ),
       };
     });
 

@@ -10,13 +10,16 @@ import {
 } from "./consumption";
 import {
   getDosageWeekly,
+  getEffectiveGroupRate,
   getGroupRate,
+  getGroupStateForDosages,
   isBottleAvailable,
   sortBottles,
 } from "../lib/supplement-utils";
 import {
   requireMembership,
   requireGroupAccess,
+  requirePersonAccess,
   requireSupplementAccess,
 } from "./authz";
 import {
@@ -24,6 +27,7 @@ import {
   migrateGroupSubjectLifecycle,
   migrateSupplementsToGroupLifecycle,
 } from "./candidateProducts";
+import { linkPurchaseUrl } from "./retailers";
 
 /**
  * Assemble a group's client view: its member brands, each brand's bottles, the
@@ -69,12 +73,23 @@ async function buildGroupView(ctx: QueryCtx, g: Doc<"groups">) {
     pillsPerWeek,
   }));
 
+  const groupLedger = getGroupStateForDosages(
+    memberData.map((m) => ({
+      supplementId: m.supplement._id as string,
+      bottles: m.bottles,
+    })),
+    g.anchoredAt,
+    dosages,
+    Date.now(),
+    g.drainMode === "manualOpen" ? "manualOpen" : "fifo"
+  );
+
   return {
     ...g,
     members: memberData,
     takers,
     dosages,
-    consumptionRate: getGroupRate(weeklies),
+    consumptionRate: getEffectiveGroupRate(groupLedger, getGroupRate(weeklies)),
   };
 }
 
@@ -401,7 +416,43 @@ async function clearPinnedOpen(
   bottles: Doc<"bottles">[]
 ) {
   for (const b of bottles) {
-    if (b.pinnedOpen) await ctx.db.patch(b._id, { pinnedOpen: undefined });
+    if (
+      b.pinnedOpen ||
+      b.pinnedPillsPerWeek !== undefined ||
+      b.pinnedPersonId !== undefined
+    ) {
+      await ctx.db.patch(b._id, {
+        pinnedOpen: undefined,
+        pinnedPillsPerWeek: undefined,
+        pinnedPersonId: undefined,
+        lastPillsPerWeek: b.pinnedPillsPerWeek ?? b.lastPillsPerWeek,
+      });
+    }
+  }
+}
+
+async function requireGroupedBottle(
+  ctx: MutationCtx,
+  bottleId: Id<"bottles">
+) {
+  const bottle = await ctx.db.get(bottleId);
+  if (!bottle) throw new Error("Bottle not found.");
+  const supplement = await requireSupplementAccess(ctx, bottle.supplementId);
+  if (!supplement.groupId) {
+    throw new Error("Only grouped bottles can be activated.");
+  }
+  const group = await requireGroupAccess(ctx, supplement.groupId);
+  return { bottle, supplement, group };
+}
+
+async function requireHouseholdPerson(
+  ctx: MutationCtx,
+  personId: Id<"people">,
+  householdId: Id<"households">
+) {
+  const person = await requirePersonAccess(ctx, personId);
+  if (person.householdId !== householdId) {
+    throw new Error("Person not in household.");
   }
 }
 
@@ -427,10 +478,27 @@ export const setDrainMode = mutation({
     const bottles = await bottlesForMembers(ctx, members);
 
     if (nextManual) {
+      const weeklies: { personId: string; weekly: number }[] = [];
+      for (const m of members) {
+        const classified = await classifyDosagesForSupplement(ctx, m._id);
+        for (const d of classified.activeForRate) {
+          weeklies.push({ personId: d.personId, weekly: getDosageWeekly(d) });
+        }
+      }
+      const weekly = getGroupRate(weeklies) * 7;
       const open = sortBottles(bottles).find(
         (b) => isBottleAvailable(b.purchasedAt) && b.remainingAtAnchor > 0
       );
-      if (open) await ctx.db.patch(open._id, { pinnedOpen: true });
+      if (open) {
+        await ctx.db.patch(open._id, {
+          pinnedOpen: true,
+          ...(weekly > 0
+            ? { pinnedPillsPerWeek: weekly, lastPillsPerWeek: weekly }
+            : {}),
+          deactivatedAt: undefined,
+          deactivatedReason: undefined,
+        });
+      }
       await ctx.db.patch(groupId, { drainMode: "manualOpen" });
     } else {
       await clearPinnedOpen(ctx, bottles);
@@ -452,13 +520,7 @@ export const setBottleOpen = mutation({
   },
   returns: v.null(),
   async handler(ctx, { bottleId, pinnedOpen }) {
-    const bottle = await ctx.db.get(bottleId);
-    if (!bottle) throw new Error("Bottle not found.");
-    const supplement = await requireSupplementAccess(ctx, bottle.supplementId);
-    if (!supplement.groupId) {
-      throw new Error("Only grouped bottles can be activated.");
-    }
-    const group = await requireGroupAccess(ctx, supplement.groupId);
+    const { bottle, group } = await requireGroupedBottle(ctx, bottleId);
     if (group.drainMode !== "manualOpen") {
       throw new Error(
         "Activate bottles after switching the group to choose which are open."
@@ -474,11 +536,308 @@ export const setBottleOpen = mutation({
     if (pinnedOpen && current.remainingAtAnchor <= 0) {
       throw new Error("Empty bottles cannot be activated.");
     }
+    if (pinnedOpen) {
+      await ctx.db.patch(bottleId, {
+        pinnedOpen: true,
+        deactivatedAt: undefined,
+        deactivatedReason: undefined,
+      });
+    } else {
+      await ctx.db.patch(bottleId, {
+        pinnedOpen: undefined,
+        pinnedPillsPerWeek: undefined,
+        lastPillsPerWeek:
+          current.pinnedPillsPerWeek ?? current.lastPillsPerWeek,
+      });
+    }
+    await refreshForecastCacheForGroup(ctx, group._id);
+    return null;
+  },
+});
+
+/** Activate a shelf bottle in a manual-open group with a per-bottle weekly rate. */
+export const activateBottle = mutation({
+  args: {
+    bottleId: v.id("bottles"),
+    pillsPerWeek: v.number(),
+    personId: v.optional(v.id("people")),
+  },
+  returns: v.null(),
+  async handler(ctx, { bottleId, pillsPerWeek, personId }) {
+    if (!Number.isFinite(pillsPerWeek) || pillsPerWeek <= 0) {
+      throw new Error("Pills per week must be greater than zero.");
+    }
+    const { bottle, group } = await requireGroupedBottle(ctx, bottleId);
+    if (group.drainMode !== "manualOpen") {
+      throw new Error(
+        "Activate bottles after switching the group to choose which are open."
+      );
+    }
+    if (!isBottleAvailable(bottle.purchasedAt)) {
+      throw new Error("Incoming bottles cannot be activated.");
+    }
+    if (personId !== undefined) {
+      await requireHouseholdPerson(ctx, personId, group.householdId);
+    }
+
+    await reanchorGroup(ctx, group._id);
+    const current = await ctx.db.get(bottleId);
+    if (!current || current.remainingAtAnchor <= 0) {
+      throw new Error("Empty bottles cannot be activated.");
+    }
     await ctx.db.patch(bottleId, {
-      pinnedOpen: pinnedOpen ? true : undefined,
+      pinnedOpen: true,
+      pinnedPillsPerWeek: pillsPerWeek,
+      lastPillsPerWeek: pillsPerWeek,
+      pinnedPersonId: personId,
+      deactivatedAt: undefined,
+      deactivatedReason: undefined,
     });
     await refreshForecastCacheForGroup(ctx, group._id);
     return null;
+  },
+});
+
+/** Update the per-bottle weekly rate (and optional attributed person) on an open bottle. */
+export const updateBottleRate = mutation({
+  args: {
+    bottleId: v.id("bottles"),
+    pillsPerWeek: v.number(),
+    personId: v.optional(v.id("people")),
+  },
+  returns: v.null(),
+  async handler(ctx, { bottleId, pillsPerWeek, personId }) {
+    if (!Number.isFinite(pillsPerWeek) || pillsPerWeek <= 0) {
+      throw new Error("Pills per week must be greater than zero.");
+    }
+    const { group } = await requireGroupedBottle(ctx, bottleId);
+    if (group.drainMode !== "manualOpen") {
+      throw new Error(
+        "Update bottle rates after switching the group to manual open."
+      );
+    }
+    if (personId !== undefined) {
+      await requireHouseholdPerson(ctx, personId, group.householdId);
+    }
+
+    await reanchorGroup(ctx, group._id);
+    const current = await ctx.db.get(bottleId);
+    if (!current) return null;
+    await ctx.db.patch(bottleId, {
+      pinnedPillsPerWeek: pillsPerWeek,
+      lastPillsPerWeek: pillsPerWeek,
+      ...(personId !== undefined ? { pinnedPersonId: personId } : {}),
+    });
+    await refreshForecastCacheForGroup(ctx, group._id);
+    return null;
+  },
+});
+
+/** Pause or empty a bottle in a manual-open group, preserving lastPillsPerWeek. */
+export const deactivateBottle = mutation({
+  args: {
+    bottleId: v.id("bottles"),
+    reason: v.optional(v.union(v.literal("paused"), v.literal("emptied"))),
+  },
+  returns: v.null(),
+  async handler(ctx, { bottleId, reason }) {
+    const { group } = await requireGroupedBottle(ctx, bottleId);
+    await reanchorGroup(ctx, group._id);
+    const current = await ctx.db.get(bottleId);
+    if (!current) return null;
+    const resolvedReason =
+      reason ?? (current.remainingAtAnchor <= 0 ? "emptied" : "paused");
+    await ctx.db.patch(bottleId, {
+      pinnedOpen: undefined,
+      lastPillsPerWeek:
+        current.pinnedPillsPerWeek ?? current.lastPillsPerWeek,
+      pinnedPillsPerWeek: undefined,
+      deactivatedAt: Date.now(),
+      deactivatedReason: resolvedReason,
+    });
+    await refreshForecastCacheForGroup(ctx, group._id);
+    return null;
+  },
+});
+
+/** Reactivate a previously deactivated/emptied bottle with a recounted remaining pill count. */
+export const reactivateBottle = mutation({
+  args: {
+    bottleId: v.id("bottles"),
+    remaining: v.number(),
+    pillsPerWeek: v.number(),
+    personId: v.optional(v.id("people")),
+  },
+  returns: v.null(),
+  async handler(ctx, { bottleId, remaining, pillsPerWeek, personId }) {
+    if (!Number.isFinite(remaining) || remaining <= 0) {
+      throw new Error("Remaining pills must be greater than zero.");
+    }
+    if (!Number.isFinite(pillsPerWeek) || pillsPerWeek <= 0) {
+      throw new Error("Pills per week must be greater than zero.");
+    }
+    const { bottle, group } = await requireGroupedBottle(ctx, bottleId);
+    if (group.drainMode !== "manualOpen") {
+      throw new Error(
+        "Reactivate bottles after switching the group to manual open."
+      );
+    }
+    if (!isBottleAvailable(bottle.purchasedAt)) {
+      throw new Error("Incoming bottles cannot be activated.");
+    }
+    if (personId !== undefined) {
+      await requireHouseholdPerson(ctx, personId, group.householdId);
+    }
+
+    await reanchorGroup(ctx, group._id);
+    const current = await ctx.db.get(bottleId);
+    if (!current) return null;
+    const clamped = Math.max(1, Math.min(remaining, current.count));
+    await ctx.db.patch(bottleId, {
+      remainingAtAnchor: clamped,
+      pinnedOpen: true,
+      pinnedPillsPerWeek: pillsPerWeek,
+      lastPillsPerWeek: pillsPerWeek,
+      pinnedPersonId: personId ?? current.pinnedPersonId,
+      deactivatedAt: undefined,
+      deactivatedReason: undefined,
+    });
+
+    const supplementBottles = await ctx.db
+      .query("bottles")
+      .withIndex("by_supplement", (q) =>
+        q.eq("supplementId", bottle.supplementId)
+      )
+      .collect();
+    const total = supplementBottles.reduce(
+      (sum, b) => sum + b.remainingAtAnchor,
+      0
+    );
+    await ctx.db.patch(bottle.supplementId, { quantityAnchor: total });
+
+    await refreshForecastCacheForGroup(ctx, group._id);
+    return null;
+  },
+});
+
+/** Create a new brand supplement directly inside a group along with its initial bottles. */
+export const createMemberSupplement = mutation({
+  args: {
+    groupId: v.id("groups"),
+    name: v.string(),
+    brand: v.optional(v.string()),
+    form: v.optional(v.string()),
+    jarSize: v.number(),
+    count: v.number(),
+    price: v.number(),
+    qty: v.number(),
+    purchasedAt: v.number(),
+    purchaseUrl: v.optional(v.string()),
+    activate: v.optional(
+      v.object({
+        pillsPerWeek: v.number(),
+        personId: v.optional(v.id("people")),
+      })
+    ),
+  },
+  returns: v.object({
+    supplementId: v.id("supplements"),
+    firstBottleId: v.id("bottles"),
+  }),
+  async handler(
+    ctx,
+    {
+      groupId,
+      name,
+      brand,
+      form,
+      jarSize,
+      count,
+      price,
+      qty,
+      purchasedAt,
+      purchaseUrl,
+      activate,
+    }
+  ) {
+    const group = await requireGroupAccess(ctx, groupId);
+    const trimmedName = name.trim();
+    if (!trimmedName) throw new Error("Supplement name is required.");
+    if (!Number.isFinite(jarSize) || jarSize <= 0) {
+      throw new Error("Jar size must be greater than zero.");
+    }
+    if (!Number.isFinite(count) || count <= 0) {
+      throw new Error("Bottle count must be greater than zero.");
+    }
+    if (!Number.isFinite(price) || price < 0) {
+      throw new Error("Price must be zero or greater.");
+    }
+    if (activate?.personId !== undefined) {
+      await requireHouseholdPerson(ctx, activate.personId, group.householdId);
+    }
+
+    await reanchorGroup(ctx, groupId);
+    const existingMembers = await groupMembers(ctx, groupId);
+    const template = existingMembers[0]
+      ? await groupDosageTemplate(ctx, existingMembers[0]._id)
+      : [];
+
+    const now = Date.now();
+    const n = Number.isFinite(qty)
+      ? Math.max(1, Math.min(99, Math.round(qty)))
+      : 1;
+    const supplementId = await ctx.db.insert("supplements", {
+      householdId: group.householdId,
+      groupId,
+      name: trimmedName,
+      brand: brand?.trim() || undefined,
+      form: form?.trim() || undefined,
+      jarSize,
+      quantityAnchor: count * n,
+      anchoredAt: now,
+      createdAt: now,
+    });
+    await ctx.db.patch(groupId, { anchoredAt: now });
+    await setMemberDosages(ctx, supplementId, template);
+
+    const url = purchaseUrl?.trim();
+    const retailerId = url
+      ? await linkPurchaseUrl(ctx, group.householdId, supplementId, url)
+      : null;
+
+    const shouldActivate =
+      !!activate &&
+      Number.isFinite(activate.pillsPerWeek) &&
+      activate.pillsPerWeek > 0 &&
+      group.drainMode === "manualOpen" &&
+      isBottleAvailable(purchasedAt);
+
+    let firstBottleId: Id<"bottles"> | null = null;
+    for (let i = 0; i < n; i++) {
+      const activateThis = i === 0 && shouldActivate;
+      const id = await ctx.db.insert("bottles", {
+        householdId: group.householdId,
+        supplementId,
+        count,
+        price,
+        purchaseUrl: url || undefined,
+        retailerId: retailerId ?? undefined,
+        purchasedAt,
+        remainingAtAnchor: count,
+        ...(activateThis
+          ? {
+              pinnedOpen: true,
+              pinnedPillsPerWeek: activate!.pillsPerWeek,
+              lastPillsPerWeek: activate!.pillsPerWeek,
+              pinnedPersonId: activate!.personId,
+            }
+          : {}),
+      });
+      if (i === 0) firstBottleId = id;
+    }
+
+    await refreshForecastCacheForGroup(ctx, groupId);
+    return { supplementId, firstBottleId: firstBottleId! };
   },
 });
 
@@ -493,6 +852,16 @@ export const update = mutation({
     await requireGroupAccess(ctx, id);
     await ctx.db.patch(id, updates);
     return await ctx.db.get(id);
+  },
+});
+
+export const get = query({
+  args: { id: v.id("groups") },
+  async handler(ctx, { id }) {
+    const group = await ctx.db.get(id);
+    if (!group) return null;
+    await requireMembership(ctx, group.householdId);
+    return await buildGroupView(ctx, group);
   },
 });
 

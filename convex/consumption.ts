@@ -3,6 +3,7 @@ import { Doc, Id } from "./_generated/dataModel";
 import {
   getBottleStatesForDosages,
   getGroupStateForDosages,
+  getEffectiveGroupRate,
   getConsumptionRate,
   getDosageWeekly,
   getDaysLeft,
@@ -332,7 +333,21 @@ export async function reanchorGroup(ctx: MutationCtx, groupId: Id<"groups">) {
   );
 
   for (const s of states) {
-    if (s.remaining !== s.bottle.remainingAtAnchor) {
+    if (
+      group.drainMode === "manualOpen" &&
+      s.remaining <= 0 &&
+      (s.bottle.pinnedOpen || s.bottle.remainingAtAnchor > 0)
+    ) {
+      await ctx.db.patch(s.bottle._id as Id<"bottles">, {
+        remainingAtAnchor: 0,
+        pinnedOpen: undefined,
+        lastPillsPerWeek:
+          s.bottle.pinnedPillsPerWeek ?? s.bottle.lastPillsPerWeek,
+        pinnedPillsPerWeek: undefined,
+        deactivatedAt: s.bottle.deactivatedAt ?? s.emptiedAt ?? now,
+        deactivatedReason: s.bottle.deactivatedReason ?? "emptied",
+      });
+    } else if (s.remaining !== s.bottle.remainingAtAnchor) {
       await ctx.db.patch(s.bottle._id as Id<"bottles">, {
         remainingAtAnchor: s.remaining,
       });
@@ -478,12 +493,13 @@ export async function refreshForecastCacheForGroup(
     now,
     group.drainMode === "manualOpen" ? "manualOpen" : "fifo"
   );
+  const effectiveRate = getEffectiveGroupRate(ledger, rate);
 
   await ctx.db.patch(groupId, {
     // Badge treats a paused manual-open group as out (stock on shelf, nothing draining).
     cachedOnHand: ledger.consumptionPaused ? 0 : ledger.onHand,
     cachedIncomingCount: ledger.incomingCount,
-    cachedRatePerDay: rate,
+    cachedRatePerDay: effectiveRate,
     forecastCachedAt: now,
   } satisfies ForecastCacheFields);
 }
