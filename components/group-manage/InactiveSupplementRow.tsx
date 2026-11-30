@@ -13,6 +13,7 @@ import {
 } from "@/lib/group-manage-utils";
 import { isBottleAvailable } from "@/lib/supplement-utils";
 import { unitLabel, unitWord } from "@/lib/unit-label";
+import { SupplementThumb } from "@/components/SupplementThumb";
 import { MemberBottleList } from "./ActiveSupplementCard";
 import { AddBottleInline } from "./AddBottleInline";
 import { CadencePicker, type PersonOption } from "./CadencePicker";
@@ -148,48 +149,63 @@ export function InactiveSupplementRow({
   return (
     <div className="bg-surface-alt border border-border rounded-xl p-3 sm:p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           <Link
             href={`/supplements/${member.supplement._id}`}
-            className="text-sm font-bold text-text hover:text-primary hover:underline truncate"
+            tabIndex={-1}
+            className="flex-shrink-0 rounded-lg opacity-75 hover:opacity-100 transition-opacity"
           >
-            {member.supplement.name}
+            <SupplementThumb
+              iconId={member.supplement.iconId}
+              imageUrl={member.supplement.imageUrl}
+              name={member.supplement.name}
+              size="xs"
+            />
           </Link>
-          {member.supplement.brand && (
-            <span className="text-xs text-text-muted truncate">
-              · {member.supplement.brand}
+
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <Link
+              href={`/supplements/${member.supplement._id}`}
+              className="text-sm font-bold text-text hover:text-primary hover:underline truncate"
+            >
+              {member.supplement.name}
+            </Link>
+            {member.supplement.brand && (
+              <span className="text-xs text-text-muted truncate">
+                · {member.supplement.brand}
+              </span>
+            )}
+
+            <span className="font-mono tabular-nums text-xs font-semibold px-2 py-0.5 rounded-md bg-surface border border-border-strong text-text-muted whitespace-nowrap">
+              {inactiveBadgeText}
             </span>
-          )}
 
-          <span className="font-mono tabular-nums text-xs font-semibold px-2 py-0.5 rounded-md bg-surface border border-border-strong text-text-muted whitespace-nowrap">
-            {inactiveBadgeText}
-          </span>
+            {member.lastWeeklyRate !== null && member.lastWeeklyRate > 0 && (
+              <span className="font-mono tabular-nums text-xs text-text-faint whitespace-nowrap">
+                was {formatWeeklyCadence(member.lastWeeklyRate)}
+              </span>
+            )}
 
-          {member.lastWeeklyRate !== null && member.lastWeeklyRate > 0 && (
-            <span className="font-mono tabular-nums text-xs text-text-faint whitespace-nowrap">
-              was {formatWeeklyCadence(member.lastWeeklyRate)}
-            </span>
-          )}
+            {member.sealedBackupCount > 0 && (
+              <span className="font-mono tabular-nums text-xs font-semibold text-primary whitespace-nowrap">
+                +{member.sealedBackupCount} sealed
+              </span>
+            )}
 
-          {member.sealedBackupCount > 0 && (
-            <span className="font-mono tabular-nums text-xs font-semibold text-primary whitespace-nowrap">
-              +{member.sealedBackupCount} sealed
-            </span>
-          )}
-
-          <button
-            type="button"
-            onClick={() => togglePanel("bottles")}
-            aria-expanded={openPanel === "bottles"}
-            className={`min-h-11 md:min-h-0 px-2 py-0.5 rounded-md border text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-              openPanel === "bottles"
-                ? "bg-primary-light border-primary/35 text-primary"
-                : "bg-surface border-border-strong text-text-muted hover:text-text"
-            }`}
-          >
-            {member.bottles.length}{" "}
-            {member.bottles.length === 1 ? "bottle" : "bottles"} ▾
-          </button>
+            <button
+              type="button"
+              onClick={() => togglePanel("bottles")}
+              aria-expanded={openPanel === "bottles"}
+              className={`min-h-11 md:min-h-0 px-2 py-0.5 rounded-md border text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                openPanel === "bottles"
+                  ? "bg-primary-light border-primary/35 text-primary"
+                  : "bg-surface border-border-strong text-text-muted hover:text-text"
+              }`}
+            >
+              {member.bottles.length}{" "}
+              {member.bottles.length === 1 ? "bottle" : "bottles"} ▾
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap">

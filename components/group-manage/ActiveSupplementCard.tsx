@@ -16,6 +16,7 @@ import {
   isBottleAvailable,
 } from "@/lib/supplement-utils";
 import { unitLabel, unitWord } from "@/lib/unit-label";
+import { SupplementThumb } from "@/components/SupplementThumb";
 import { AddBottleInline } from "./AddBottleInline";
 import { CadencePicker, type PersonOption } from "./CadencePicker";
 
@@ -418,48 +419,63 @@ export function ActiveSupplementCard({
     <div
       className={`bg-surface border ${cardBorderClass} rounded-xl shadow-card p-3 sm:p-4 space-y-3`}
     >
-      <div className="grid grid-cols-1 md:grid-cols-[minmax(190px,1.25fr)_minmax(210px,1.15fr)_auto] gap-3 items-center">
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(225px,1.35fr)_minmax(205px,1.1fr)_auto] gap-3 items-center">
         {/* 1. Identity */}
-        <div className="min-w-0 space-y-1.5">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className={`w-2 h-2 rounded-full flex-shrink-0 ${dotClass}`} />
-            <Link
-              href={`/supplements/${member.supplement._id}`}
-              className="text-sm font-bold text-text hover:text-primary hover:underline truncate"
-            >
-              {member.supplement.name}
-            </Link>
-            {member.supplement.brand && (
-              <span className="text-xs text-text-muted truncate">
-                · {member.supplement.brand}
-              </span>
-            )}
-          </div>
+        <div className="flex items-center gap-3 min-w-0">
+          <Link
+            href={`/supplements/${member.supplement._id}`}
+            tabIndex={-1}
+            className="flex-shrink-0 rounded-lg hover:opacity-90 transition-opacity"
+          >
+            <SupplementThumb
+              iconId={member.supplement.iconId}
+              imageUrl={member.supplement.imageUrl}
+              name={member.supplement.name}
+              size="sm"
+            />
+          </Link>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className={`pill text-xs px-2 py-0.5 status-${status}`}>
-              {Number.isFinite(member.openDaysLeft)
-                ? `~${member.openDaysLeft}d left`
-                : "Paused"}
-            </span>
-            <button
-              type="button"
-              onClick={() => togglePanel("bottles")}
-              aria-expanded={openPanel === "bottles"}
-              className={`min-h-11 md:min-h-0 px-2 py-0.5 rounded-md border text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-                openPanel === "bottles"
-                  ? "bg-primary-light border-primary/35 text-primary"
-                  : "bg-surface-alt border-border-strong text-text-muted hover:text-text"
-              }`}
-            >
-              {member.bottles.length}{" "}
-              {member.bottles.length === 1 ? "bottle" : "bottles"}
-              {member.sealedCount > 0 ? ` · +${member.sealedCount} sealed` : ""}
-              {member.incomingCount > 0
-                ? ` · +${member.incomingCount} incoming`
-                : ""}{" "}
-              ▾
-            </button>
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className={`w-2 h-2 rounded-full flex-shrink-0 ${dotClass}`} />
+              <Link
+                href={`/supplements/${member.supplement._id}`}
+                className="text-sm font-bold text-text hover:text-primary hover:underline truncate"
+              >
+                {member.supplement.name}
+              </Link>
+              {member.supplement.brand && (
+                <span className="text-xs text-text-muted truncate">
+                  · {member.supplement.brand}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className={`pill text-xs px-2 py-0.5 status-${status}`}>
+                {Number.isFinite(member.openDaysLeft)
+                  ? `~${member.openDaysLeft}d left`
+                  : "Paused"}
+              </span>
+              <button
+                type="button"
+                onClick={() => togglePanel("bottles")}
+                aria-expanded={openPanel === "bottles"}
+                className={`min-h-11 md:min-h-0 px-2 py-0.5 rounded-md border text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                  openPanel === "bottles"
+                    ? "bg-primary-light border-primary/35 text-primary"
+                    : "bg-surface-alt border-border-strong text-text-muted hover:text-text"
+                }`}
+              >
+                {member.bottles.length}{" "}
+                {member.bottles.length === 1 ? "bottle" : "bottles"}
+                {member.sealedCount > 0 ? ` · +${member.sealedCount} sealed` : ""}
+                {member.incomingCount > 0
+                  ? ` · +${member.incomingCount} incoming`
+                  : ""}{" "}
+                ▾
+              </button>
+            </div>
           </div>
         </div>
 

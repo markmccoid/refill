@@ -6,6 +6,7 @@ import {
 } from "@/lib/supplement-icons";
 
 const SIZE = {
+  xs: "w-8 h-8 text-[16px]",
   sm: "w-10 h-10 text-[19px]",
   md: "w-14 h-14 sm:w-16 sm:h-16 text-[26px] sm:text-[30px]",
   lg: "w-20 h-20 text-[34px]",

@@ -11,6 +11,7 @@ import {
   type SealedGroupMember,
 } from "@/lib/group-manage-utils";
 import { unitWord } from "@/lib/unit-label";
+import { SupplementThumb } from "@/components/SupplementThumb";
 import { MemberBottleList } from "./ActiveSupplementCard";
 import { AddBottleInline } from "./AddBottleInline";
 import { CadencePicker, type PersonOption } from "./CadencePicker";
@@ -105,19 +106,34 @@ export function SealedSupplementCard({
   return (
     <div className="bg-surface border border-border-strong rounded-xl shadow-card p-3 sm:p-4 space-y-2.5 flex flex-col justify-between">
       <div className="space-y-2.5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="flex items-start gap-2.5 min-w-0">
             <Link
               href={`/supplements/${member.supplement._id}`}
-              className="text-sm font-bold text-text hover:text-primary hover:underline block truncate"
+              tabIndex={-1}
+              className="flex-shrink-0 rounded-lg hover:opacity-90 transition-opacity"
             >
-              {member.supplement.name}
+              <SupplementThumb
+                iconId={member.supplement.iconId}
+                imageUrl={member.supplement.imageUrl}
+                name={member.supplement.name}
+                size="sm"
+              />
             </Link>
-            {member.supplement.brand && (
-              <p className="text-xs text-text-muted truncate">
-                {member.supplement.brand}
-              </p>
-            )}
+
+            <div className="min-w-0">
+              <Link
+                href={`/supplements/${member.supplement._id}`}
+                className="text-sm font-bold text-text hover:text-primary hover:underline block truncate"
+              >
+                {member.supplement.name}
+              </Link>
+              {member.supplement.brand && (
+                <p className="text-xs text-text-muted truncate">
+                  {member.supplement.brand}
+                </p>
+              )}
+            </div>
           </div>
 
           <button

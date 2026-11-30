@@ -382,9 +382,52 @@
   }
   .counter-main {
     display: grid;
-    grid-template-columns: minmax(180px, 1.25fr) minmax(205px, 1.15fr) auto;
+    grid-template-columns: minmax(215px, 1.35fr) minmax(195px, 1.1fr) auto;
     gap: 10px;
     align-items: center;
+  }
+  .supp-id-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .supp-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    border: 1px solid var(--rf-border);
+    flex-shrink: 0;
+    user-select: none;
+    line-height: 1;
+  }
+  .supp-icon-sm { width: 38px; height: 38px; font-size: 18px; }
+  .supp-icon-shelf { width: 36px; height: 36px; font-size: 17px; }
+  .supp-icon-xs { width: 30px; height: 30px; font-size: 14px; border-radius: 8px; opacity: 0.78; }
+  .supp-icon-sun { background: linear-gradient(135deg, #fef3c7, #fde68a); }
+  .supp-icon-flame { background: linear-gradient(135deg, #ffedd5, #fdba74); }
+  .supp-icon-berry { background: linear-gradient(135deg, #ede9fe, #c4b5fd); }
+  .supp-icon-zap { background: linear-gradient(135deg, #fef9c3, #fde047); }
+  .supp-icon-sparkle { background: linear-gradient(135deg, #faf5ff, #e9d5ff); }
+  .supp-icon-muscle { background: linear-gradient(135deg, #fee2e2, #fca5a5); }
+  .supp-icon-droplet { background: linear-gradient(135deg, #e0f2fe, #7dd3fc); }
+  .supp-icon-leaf { background: linear-gradient(135deg, #ecfdf5, #d1fae5); }
+  .supp-icon-flask { background: linear-gradient(135deg, #ecfeff, #a5f3fc); }
+  .supp-icon-apple { background: linear-gradient(135deg, #fee2e2, #f87171); }
+  .supp-icon-shield { background: linear-gradient(135deg, #f1f5f9, #e2e8f0); }
+  @media (prefers-color-scheme: dark) {
+    .supp-icon-sun { background: linear-gradient(135deg, #5c4a1a, #8a6d20); }
+    .supp-icon-flame { background: linear-gradient(135deg, #7c2d12, #c2410c); }
+    .supp-icon-berry { background: linear-gradient(135deg, #4c1d95, #7c3aed); }
+    .supp-icon-zap { background: linear-gradient(135deg, #713f12, #a16207); }
+    .supp-icon-sparkle { background: linear-gradient(135deg, #4c1d95, #7c3aed); }
+    .supp-icon-muscle { background: linear-gradient(135deg, #7f1d1d, #b91c1c); }
+    .supp-icon-droplet { background: linear-gradient(135deg, #0c4a6e, #0369a1); }
+    .supp-icon-leaf { background: linear-gradient(135deg, #14532d, #166534); }
+    .supp-icon-flask { background: linear-gradient(135deg, #164e63, #0e7490); }
+    .supp-icon-apple { background: linear-gradient(135deg, #7f1d1d, #dc2626); }
+    .supp-icon-shield { background: linear-gradient(135deg, #334155, #475569); }
   }
   .supp-id {
     display: flex;
@@ -621,6 +664,12 @@
     justify-content: space-between;
     gap: 8px;
   }
+  .shelf-id {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
   .shelf-pips {
     display: flex;
     align-items: center;
@@ -672,6 +721,13 @@
     gap: 10px;
     flex-wrap: wrap;
   }
+  .inactive-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+  }
   .inactive-info {
     display: flex;
     align-items: center;
@@ -715,10 +771,25 @@
 (() => {
   const TODAY = "2026-11-30";
 
+  const ICON_CATALOG = {
+    sun: { glyph: "☀️", label: "Sun" },
+    flame: { glyph: "🔥", label: "Flame" },
+    berry: { glyph: "🫐", label: "Berry" },
+    zap: { glyph: "⚡", label: "Energy" },
+    sparkle: { glyph: "✨", label: "Sparkle" },
+    muscle: { glyph: "💪", label: "Muscle" },
+    droplet: { glyph: "💧", label: "Droplet" },
+    leaf: { glyph: "🌿", label: "Leaf" },
+    flask: { glyph: "🧪", label: "Flask" },
+    apple: { glyph: "🍎", label: "Apple" },
+    shield: { glyph: "🛡️", label: "Shield" }
+  };
+
   function initialData() {
     return [
       {
         id: "s1",
+        iconId: "sun",
         brand: "Bucked Up",
         name: "Woke AF",
         flavor: "Miami",
@@ -734,6 +805,7 @@
       },
       {
         id: "s2",
+        iconId: "flame",
         brand: "Gorilla Mind",
         name: "Gorilla Mode",
         flavor: "Tiger's Blood",
@@ -752,6 +824,7 @@
       },
       {
         id: "s3",
+        iconId: "berry",
         brand: "Ghost",
         name: "Ghost Legend",
         flavor: "Sour Patch Redberry",
@@ -768,6 +841,7 @@
       },
       {
         id: "s4",
+        iconId: "zap",
         brand: "Cellucor",
         name: "C4 Ultimate",
         flavor: "Icy Blue Razz",
@@ -785,6 +859,7 @@
       },
       {
         id: "s5",
+        iconId: "sparkle",
         brand: "Ryse",
         name: "Ryse Loaded Pre",
         flavor: "Ring Pop",
@@ -801,6 +876,7 @@
       },
       {
         id: "s6",
+        iconId: "muscle",
         brand: "Transparent Labs",
         name: "BULK",
         flavor: "Strawberry Lemonade",
@@ -816,6 +892,7 @@
       },
       {
         id: "s7",
+        iconId: "droplet",
         brand: "Alani Nu",
         name: "Alani Nu Pre",
         flavor: "Breezeberry",
@@ -832,6 +909,7 @@
       },
       {
         id: "s8",
+        iconId: "leaf",
         brand: "Gorilla Mind",
         name: "Gorilla Mode",
         flavor: "Mojo Mojito",
@@ -847,6 +925,7 @@
       },
       {
         id: "s9",
+        iconId: "flask",
         brand: "Bucked Up",
         name: "Bucked Up",
         flavor: "Rocket Pop",
@@ -862,6 +941,7 @@
       },
       {
         id: "s10",
+        iconId: "apple",
         brand: "Ghost",
         name: "Ghost Legend",
         flavor: "Sonic Cherry Limeade",
@@ -877,6 +957,7 @@
       },
       {
         id: "s11",
+        iconId: "shield",
         brand: "Optimum Nutrition",
         name: "Gold Standard Pre",
         flavor: "Blueberry Lemonade",
@@ -930,6 +1011,12 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function renderSuppIcon(iconId, name, sizeClass) {
+    const icon = ICON_CATALOG[iconId] || ICON_CATALOG.zap;
+    const id = ICON_CATALOG[iconId] ? iconId : "zap";
+    return `<div class="supp-icon supp-icon-${id} ${sizeClass}" title="${esc(icon.label)}" aria-label="${esc(name)} icon"><span aria-hidden="true">${icon.glyph}</span></div>`;
   }
 
   function getActiveTub(supp) {
@@ -1209,6 +1296,7 @@
     const weekly = d.rateUnit === "day" ? Number(d.rateValue) * 7 : Number(d.rateValue);
     const supp = {
       id: `s${++state.nextId}`,
+      iconId: "zap",
       brand: brand || "Custom",
       name: name || flavor,
       flavor: flavor || "Original",
@@ -1521,18 +1609,21 @@
             return `
               <div class="counter-card ${sc === "warn" ? "is-low" : sc === "crit" ? "is-crit" : ""}">
                 <div class="counter-main">
-                  <div class="supp-id">
-                    <div class="supp-name-row">
-                      <span class="live-dot ${sc === "warn" ? "warn" : sc === "crit" ? "crit" : ""}"></span>
-                      <span class="supp-flavor">${esc(s.flavor)}</span>
-                      <span class="supp-brand">· ${esc(s.name)}</span>
-                    </div>
-                    <div class="supp-meta">
-                      <span class="status-pill ${sc}">${Number.isFinite(days) ? `~${days}d left` : "Paused"}</span>
-                      <button type="button" class="tub-toggle" data-act="toggle-panel" data-type="tubs" data-id="${s.id}">
-                        ${s.tubs.length} tub${s.tubs.length > 1 ? "s" : ""}${spares > 0 ? ` · +${spares} sealed` : ""}${incoming > 0 ? ` · +${incoming} incoming` : ""} ▾
-                      </button>
-                      ${state.reanchoredId === s.id ? `<span class="reanchor-note">Re-anchored</span>` : ""}
+                  <div class="supp-id-wrap">
+                    ${renderSuppIcon(s.iconId, s.flavor, "supp-icon-sm")}
+                    <div class="supp-id">
+                      <div class="supp-name-row">
+                        <span class="live-dot ${sc === "warn" ? "warn" : sc === "crit" ? "crit" : ""}"></span>
+                        <span class="supp-flavor">${esc(s.flavor)}</span>
+                        <span class="supp-brand">· ${esc(s.name)}</span>
+                      </div>
+                      <div class="supp-meta">
+                        <span class="status-pill ${sc}">${Number.isFinite(days) ? `~${days}d left` : "Paused"}</span>
+                        <button type="button" class="tub-toggle" data-act="toggle-panel" data-type="tubs" data-id="${s.id}">
+                          ${s.tubs.length} tub${s.tubs.length > 1 ? "s" : ""}${spares > 0 ? ` · +${spares} sealed` : ""}${incoming > 0 ? ` · +${incoming} incoming` : ""} ▾
+                        </button>
+                        ${state.reanchoredId === s.id ? `<span class="reanchor-note">Re-anchored</span>` : ""}
+                      </div>
                     </div>
                   </div>
 
@@ -1592,9 +1683,12 @@
             return `
               <div class="shelf-card">
                 <div class="shelf-top">
-                  <div style="min-width:0;">
-                    <div class="supp-flavor" style="font-size:13.5px;">${esc(s.flavor)}</div>
-                    <div class="supp-brand">${esc(s.name)} · ${esc(s.brand)}</div>
+                  <div class="shelf-id">
+                    ${renderSuppIcon(s.iconId, s.flavor, "supp-icon-shelf")}
+                    <div style="min-width:0;">
+                      <div class="supp-flavor" style="font-size:13.5px;">${esc(s.flavor)}</div>
+                      <div class="supp-brand">${esc(s.name)} · ${esc(s.brand)}</div>
+                    </div>
                   </div>
                   <button type="button" class="tub-toggle" data-act="toggle-panel" data-type="tubs" data-id="${s.id}">
                     <span class="mono">${totalSrv}</span> srv ▾
@@ -1633,11 +1727,14 @@
             return `
               <div class="inactive-card">
                 <div class="inactive-main">
-                  <div class="inactive-info">
-                    <span class="supp-flavor" style="font-size:13px;">${esc(s.flavor)}</span>
-                    <span class="supp-brand">· ${esc(s.name)}</span>
-                    <span class="inactive-date-badge mono">Inactive ${fmtDate(s.inactiveAt)}${s.inactiveReason ? ` · ${esc(s.inactiveReason)}` : ""}</span>
-                    <span class="mono" style="font-size:11px; color:var(--rf-text-faint);">was ${s.lastRatePerWeek || 2}/wk</span>
+                  <div class="inactive-left">
+                    ${renderSuppIcon(s.iconId, s.flavor, "supp-icon-xs")}
+                    <div class="inactive-info">
+                      <span class="supp-flavor" style="font-size:13px;">${esc(s.flavor)}</span>
+                      <span class="supp-brand">· ${esc(s.name)}</span>
+                      <span class="inactive-date-badge mono">Inactive ${fmtDate(s.inactiveAt)}${s.inactiveReason ? ` · ${esc(s.inactiveReason)}` : ""}</span>
+                      <span class="mono" style="font-size:11px; color:var(--rf-text-faint);">was ${s.lastRatePerWeek || 2}/wk</span>
+                    </div>
                   </div>
                   <div class="card-actions">
                     <button type="button" class="btn-warn-soft" data-act="toggle-panel" data-type="reactivate" data-id="${s.id}">Reactivate</button>
