@@ -87,12 +87,10 @@ export default function DashboardPage() {
       (sum, m) => sum + m.bottles.reduce((s, b) => s + b.count, 0),
       0
     );
-    // Link to the open brand's detail page (what's being taken now).
-    const openId = ledger.openSupplementId ?? g.members[0]?.supplement._id;
     return {
       id: g._id as string,
       name: g.name,
-      href: openId ? `/supplements/${openId}` : "/supplements",
+      href: `/groups/${g._id}`,
       buyHref: "/restock",
       onHand: ledger.onHand,
       incomingCount: ledger.incomingCount,

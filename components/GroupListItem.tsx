@@ -185,107 +185,120 @@ export function GroupListItem({
 
   return (
     <div className="card overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setExpanded((v) => !v)}
-        className="w-full p-4 flex items-center gap-3 sm:gap-4 text-left hover:bg-surface-alt transition-colors"
-      >
-        <ThumbStack members={stackMembers} alt={group.name} />
+      <div className="p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4 hover:bg-surface-alt transition-colors">
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          className="flex-1 min-w-[200px] flex items-center gap-3 sm:gap-4 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        >
+          <ThumbStack members={stackMembers} alt={group.name} />
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="font-semibold">{group.name}</h3>
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-primary bg-primary/10 rounded px-1.5 py-0.5">
-              Group · {group.members.length} brands
-            </span>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="font-semibold">{group.name}</h3>
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-primary bg-primary/10 rounded px-1.5 py-0.5">
+                Group · {group.members.length} brands
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 mt-1 text-sm min-w-0">
+              <span className="w-2 h-2 rounded-full bg-on-track shadow-[0_0_0_3px] shadow-on-track/20 flex-shrink-0" />
+              <span className="truncate">
+                {ledger.consumptionPaused || openMembers.length === 0 ? (
+                  <span className="text-text-muted">
+                    {ledger.consumptionPaused
+                      ? "No bottle on the counter — consumption paused."
+                      : "No bottle open yet"}
+                  </span>
+                ) : (
+                  <span>
+                    Now taking{" "}
+                    <span className="font-medium">
+                      {openMembers.map((m) => m.supplement.name).join(", ")}
+                    </span>
+                    {" — "}
+                    <span className="font-mono">
+                      {Math.round(
+                        openMembers.reduce(
+                          (sum, m) =>
+                            sum + (remainingByMember.get(m.supplement._id) ?? 0),
+                          0
+                        )
+                      )}{" "}
+                      left
+                    </span>
+                  </span>
+                )}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+              {orderedMembers.map((m, i) => {
+                const state = memberState(m);
+                const remaining = Math.round(
+                  remainingByMember.get(m.supplement._id) ?? 0
+                );
+                const incoming = Math.round(
+                  incomingByMember.get(m.supplement._id) ?? 0
+                );
+                const qty =
+                  state === "incoming"
+                    ? Math.round(incoming)
+                    : Math.round(remaining);
+                return (
+                  <span key={m.supplement._id} className="contents">
+                    {i > 0 && !isManual && (
+                      <span className="text-text-faint text-[11px]">→</span>
+                    )}
+                    <span
+                      className={`inline-flex items-center gap-1 text-xs rounded-md px-2 py-0.5 border ${
+                        state === "open"
+                          ? "border-on-track/40 bg-on-track-light text-on-track font-semibold"
+                          : state === "incoming"
+                            ? "border-dashed border-primary/40 bg-primary-light text-primary"
+                            : "border-border-strong bg-surface-alt text-text-muted"
+                      }`}
+                    >
+                      {state === "open" ? "● " : state === "incoming" ? "⏳ " : ""}
+                      {shortBrand(m)}{" "}
+                      <span className="font-mono">{qty}</span>
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 mt-1 text-sm min-w-0">
-            <span className="w-2 h-2 rounded-full bg-on-track shadow-[0_0_0_3px] shadow-on-track/20 flex-shrink-0" />
-            <span className="truncate">
-              {ledger.consumptionPaused || openMembers.length === 0 ? (
-                <span className="text-text-muted">
-                  {ledger.consumptionPaused
-                    ? "No bottle on the counter — consumption paused."
-                    : "No bottle open yet"}
-                </span>
+          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+            <div className={`pill status-${status}`}>
+              {status === "critical" || status === "low"
+                ? `${daysLeft} days`
+                : status === "on-track"
+                  ? "On track"
+                  : "Stocked"}
+            </div>
+            <div className="text-right w-14 hidden sm:block">
+              {monthlySpend > 0 ? (
+                <>
+                  <p className="font-mono text-sm">${monthlySpend.toFixed(2)}</p>
+                  <p className="text-xs text-text-muted">/mo</p>
+                </>
               ) : (
-                <span>
-                  Now taking{" "}
-                  <span className="font-medium">
-                    {openMembers.map((m) => m.supplement.name).join(", ")}
-                  </span>
-                  {" — "}
-                  <span className="font-mono">
-                    {Math.round(
-                      openMembers.reduce(
-                        (sum, m) =>
-                          sum + (remainingByMember.get(m.supplement._id) ?? 0),
-                        0
-                      )
-                    )}{" "}
-                    left
-                  </span>
-                </span>
+                <p className="font-mono text-sm text-text-muted">—</p>
               )}
-            </span>
+            </div>
           </div>
+        </button>
 
-          <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-            {orderedMembers.map((m, i) => {
-              const state = memberState(m);
-              const remaining = Math.round(
-                remainingByMember.get(m.supplement._id) ?? 0
-              );
-              const incoming = Math.round(
-                incomingByMember.get(m.supplement._id) ?? 0
-              );
-              const qty =
-                state === "incoming"
-                  ? Math.round(incoming)
-                  : Math.round(remaining);
-              return (
-                <span key={m.supplement._id} className="contents">
-                  {i > 0 && !isManual && (
-                    <span className="text-text-faint text-[11px]">→</span>
-                  )}
-                  <span
-                    className={`inline-flex items-center gap-1 text-xs rounded-md px-2 py-0.5 border ${
-                      state === "open"
-                        ? "border-on-track/40 bg-on-track-light text-on-track font-semibold"
-                        : state === "incoming"
-                          ? "border-dashed border-primary/40 bg-primary-light text-primary"
-                          : "border-border-strong bg-surface-alt text-text-muted"
-                    }`}
-                  >
-                    {state === "open" ? "● " : state === "incoming" ? "⏳ " : ""}
-                    {shortBrand(m)}{" "}
-                    <span className="font-mono">{qty}</span>
-                  </span>
-                </span>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-          <div className={`pill status-${status}`}>
-            {status === "critical" || status === "low"
-              ? `${daysLeft} days`
-              : status === "on-track"
-                ? "On track"
-                : "Stocked"}
-          </div>
-          <div className="text-right w-14 hidden sm:block">
-            {monthlySpend > 0 ? (
-              <>
-                <p className="font-mono text-sm">${monthlySpend.toFixed(2)}</p>
-                <p className="text-xs text-text-muted">/mo</p>
-              </>
-            ) : (
-              <p className="font-mono text-sm text-text-muted">—</p>
-            )}
-          </div>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <Link
+            href={`/groups/${group._id}`}
+            onClick={(e) => e.stopPropagation()}
+            className="min-h-11 md:min-h-0 inline-flex items-center px-2.5 py-1 rounded-lg border border-border-strong bg-surface text-xs font-semibold text-primary hover:bg-primary-light/60 hover:border-primary/35 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            Manage →
+          </Link>
           {showRestock && onRestock && (
             <button
               type="button"
@@ -294,13 +307,13 @@ export function GroupListItem({
                 e.stopPropagation();
                 onRestock();
               }}
-              className="text-sm font-semibold text-primary hover:underline px-1"
+              className="min-h-11 md:min-h-0 text-sm font-semibold text-primary hover:underline px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded"
             >
               {restockLabel}
             </button>
           )}
         </div>
-      </button>
+      </div>
 
       {expanded && (
         <div className="border-t border-border-strong p-4 space-y-4 bg-surface-alt">
@@ -461,14 +474,20 @@ export function GroupListItem({
                 <span>No takers yet</span>
               )}
             </p>
-            <div className="flex gap-2">
+            <div className="flex items-center flex-wrap gap-2">
+              <Link
+                href={`/groups/${group._id}`}
+                className="min-h-11 md:min-h-0 inline-flex items-center text-sm font-semibold text-primary hover:underline px-1"
+              >
+                Manage →
+              </Link>
               <button
                 type="button"
                 onClick={() => {
                   setAddingBrand((v) => !v);
                   setEditingDosage(false);
                 }}
-                className="text-sm font-semibold text-primary hover:underline px-1"
+                className="min-h-11 md:min-h-0 text-sm font-semibold text-primary hover:underline px-1"
               >
                 {addingBrand ? "Done" : "＋ Add a brand"}
               </button>
@@ -478,7 +497,7 @@ export function GroupListItem({
                   setEditingDosage((v) => !v);
                   setAddingBrand(false);
                 }}
-                className="text-sm font-semibold text-primary hover:underline px-1"
+                className="min-h-11 md:min-h-0 text-sm font-semibold text-primary hover:underline px-1"
               >
                 {editingDosage ? "Done" : "Edit dosage"}
               </button>

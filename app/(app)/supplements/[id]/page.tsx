@@ -537,7 +537,7 @@ export default function SupplementDetailPage() {
               : "."}
           </span>
           <Link
-            href="/supplements"
+            href={`/groups/${group._id}`}
             className="text-primary font-medium hover:underline whitespace-nowrap"
           >
             View group →
