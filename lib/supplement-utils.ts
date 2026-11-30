@@ -164,6 +164,11 @@ export interface BottleLike {
   remainingAtAnchor: number;
   /** Ignored unless the owning group is manualOpen (ADR-0010). */
   pinnedOpen?: boolean;
+  pinnedPillsPerWeek?: number;
+  lastPillsPerWeek?: number;
+  pinnedPersonId?: string;
+  deactivatedAt?: number;
+  deactivatedReason?: "emptied" | "paused";
   _id?: string;
 }
 
@@ -191,6 +196,10 @@ export interface BottleState<B extends BottleLike = BottleLike> {
   isEmpty: boolean;
   fillPct: number; // 0..100
   costPerPill: number; // price / count
+  /** Effective daily rate draining this bottle right now (0 when frozen/empty). */
+  ratePerDay?: number;
+  /** Timestamp when this bottle emptied (computed analytically or from bottle.deactivatedAt). */
+  emptiedAt?: number | null;
 }
 
 export interface LedgerState<B extends BottleLike = BottleLike> {
@@ -278,6 +287,7 @@ function getBottleLedger<B extends BottleLike>(
       isEmpty: remaining <= 0,
       fillPct: bottle.count > 0 ? (remaining / bottle.count) * 100 : 0,
       costPerPill: bottle.count > 0 ? bottle.price / bottle.count : 0,
+      emptiedAt: remaining <= 0 ? (bottle.deactivatedAt ?? null) : null,
     };
   });
 
@@ -365,6 +375,10 @@ export interface GroupLedgerState<B extends BottleLike = BottleLike>
   openBottleIds: string[];
   /** Manual-open with stock on the shelf but nothing activated — days-left is 0. */
   consumptionPaused: boolean;
+  /** True when manualOpen uses per-bottle pinnedPillsPerWeek rates instead of equal-split. */
+  usesPerBottleRates: boolean;
+  /** Sum of open bottles' daily rates when usesPerBottleRates is true. */
+  activeRatePerDay: number;
 }
 
 type TaggedBottle<B extends BottleLike> = B & { supplementId: string };
@@ -378,7 +392,9 @@ function tagMemberBottles<B extends BottleLike>(
 }
 
 function withOpenBrands<B extends BottleLike>(
-  ledger: LedgerState<TaggedBottle<B>>
+  ledger: LedgerState<TaggedBottle<B>>,
+  usesPerBottleRates = false,
+  activeRatePerDay = 0
 ): GroupLedgerState<B> {
   const open = ledger.states.filter((s) => s.isOpen);
   const openSupplementIds = [...new Set(open.map((s) => s.bottle.supplementId))];
@@ -391,6 +407,55 @@ function withOpenBrands<B extends BottleLike>(
     openSupplementIds,
     openBottleIds,
     consumptionPaused: open.length === 0 && ledger.onHand > 0,
+    usesPerBottleRates,
+    activeRatePerDay,
+  };
+}
+
+/** True when any bottle carries a positive per-bottle weekly rate override. */
+export function hasPerBottleRates(bottles: BottleLike[]): boolean {
+  return bottles.some(
+    (b) => typeof b.pinnedPillsPerWeek === "number" && b.pinnedPillsPerWeek > 0
+  );
+}
+
+function summarizePinnedLedger<B extends BottleLike>(
+  states: BottleState<B>[],
+  openStates: BottleState<B>[],
+  now: number,
+  openCostPerPill: number
+): LedgerState<B> {
+  const availableStates = states.filter((s) =>
+    isBottleAvailable(s.bottle.purchasedAt, now)
+  );
+  const incomingStates = states.filter(
+    (s) => !isBottleAvailable(s.bottle.purchasedAt, now) && s.remaining > 0
+  );
+  const onHandExact = availableStates.reduce((sum, s) => sum + s.remaining, 0);
+  const incomingCount = incomingStates.reduce((sum, s) => sum + s.remaining, 0);
+  const nonEmpty = availableStates.filter((s) => s.remaining > 0);
+  const openRemainingExact = openStates.reduce((sum, s) => sum + s.remaining, 0);
+  const openFillPct =
+    openStates.length === 1
+      ? openStates[0].fillPct
+      : openStates.length > 1 && openRemainingExact > 0
+        ? openStates.reduce((sum, s) => sum + s.fillPct * s.remaining, 0) /
+          openRemainingExact
+        : 0;
+
+  return {
+    states,
+    onHandExact,
+    onHand: Math.round(onHandExact),
+    incomingCount: Math.round(incomingCount),
+    incomingBottles: incomingStates.length,
+    nextIncomingAt:
+      incomingStates.length > 0 ? incomingStates[0].bottle.purchasedAt : null,
+    openCostPerPill,
+    sealedSpares: Math.max(0, nonEmpty.length - openStates.length),
+    bottleCount: nonEmpty.length,
+    openFillPct,
+    openRemaining: Math.round(openRemainingExact),
   };
 }
 
@@ -469,6 +534,7 @@ function getPinnedOpenLedger<B extends BottleLike>(
       isEmpty: remaining <= 0,
       fillPct: bottle.count > 0 ? (remaining / bottle.count) * 100 : 0,
       costPerPill: bottle.count > 0 ? bottle.price / bottle.count : 0,
+      emptiedAt: remaining <= 0 ? (bottle.deactivatedAt ?? null) : null,
     };
   });
 
@@ -480,44 +546,136 @@ function getPinnedOpenLedger<B extends BottleLike>(
   );
   for (const s of openStates) s.isOpen = true;
 
-  const availableStates = states.filter((s) =>
-    isBottleAvailable(s.bottle.purchasedAt, now)
-  );
-  const incomingStates = states.filter(
-    (s) => !isBottleAvailable(s.bottle.purchasedAt, now) && s.remaining > 0
-  );
-  const onHandExact = availableStates.reduce((sum, s) => sum + s.remaining, 0);
-  const incomingCount = incomingStates.reduce((sum, s) => sum + s.remaining, 0);
-  const nonEmpty = availableStates.filter((s) => s.remaining > 0);
-  const openRemainingExact = openStates.reduce((sum, s) => sum + s.remaining, 0);
   const openCostPerPill =
     openStates.length === 0
       ? 0
       : openStates.reduce((sum, s) => sum + s.costPerPill, 0) / openStates.length;
-  const openFillPct =
-    openStates.length === 1
-      ? openStates[0].fillPct
-      : openStates.length > 1 && openRemainingExact > 0
-        ? openStates.reduce(
-            (sum, s) => sum + s.fillPct * s.remaining,
-            0
-          ) / openRemainingExact
-        : 0;
+
+  return summarizePinnedLedger(states, openStates, now, openCostPerPill);
+}
+
+/**
+ * Per-bottle pinned consumption walk. Each pinned, available bottle with a
+ * positive `pinnedPillsPerWeek` drains independently at its own rate without
+ * redistributing leftover when a sibling finishes. Unpinned and incoming
+ * bottles freeze.
+ */
+export function getPerBottlePinnedLedger<B extends BottleLike>(
+  bottles: B[],
+  anchoredAt: number,
+  now: number
+): LedgerState<B> & { activeRatePerDay: number } {
+  const ordered = sortBottles(bottles);
+  const states: BottleState<B>[] = ordered.map((bottle) => {
+    const costPerPill = bottle.count > 0 ? bottle.price / bottle.count : 0;
+    if (bottle.remainingAtAnchor <= 0) {
+      return {
+        bottle,
+        remaining: 0,
+        isOpen: false,
+        isEmpty: true,
+        fillPct: 0,
+        costPerPill,
+        ratePerDay: 0,
+        emptiedAt: bottle.deactivatedAt ?? null,
+      };
+    }
+
+    if (
+      isBottleAvailable(bottle.purchasedAt, now) &&
+      bottle.pinnedOpen === true &&
+      typeof bottle.pinnedPillsPerWeek === "number" &&
+      bottle.pinnedPillsPerWeek > 0
+    ) {
+      const bottleRatePerDay = bottle.pinnedPillsPerWeek / 7;
+      const drainStart = Math.max(anchoredAt, startOfLocalDay(bottle.purchasedAt));
+      const elapsedDays =
+        now > drainStart ? (now - drainStart) / MS_PER_DAY : 0;
+      const consumed = elapsedDays * bottleRatePerDay;
+      if (consumed >= bottle.remainingAtAnchor) {
+        return {
+          bottle,
+          remaining: 0,
+          isOpen: false,
+          isEmpty: true,
+          fillPct: 0,
+          costPerPill,
+          ratePerDay: 0,
+          emptiedAt: Math.min(
+            now,
+            drainStart + (bottle.remainingAtAnchor / bottleRatePerDay) * MS_PER_DAY
+          ),
+        };
+      }
+      const remaining = bottle.remainingAtAnchor - consumed;
+      return {
+        bottle,
+        remaining,
+        isOpen: true,
+        isEmpty: false,
+        fillPct: bottle.count > 0 ? (remaining / bottle.count) * 100 : 0,
+        costPerPill,
+        ratePerDay: bottleRatePerDay,
+        emptiedAt: null,
+      };
+    }
+
+    const remaining = Math.max(0, bottle.remainingAtAnchor);
+    const isEmpty = remaining <= 0;
+    return {
+      bottle,
+      remaining,
+      isOpen: false,
+      isEmpty,
+      fillPct: bottle.count > 0 ? (remaining / bottle.count) * 100 : 0,
+      costPerPill,
+      ratePerDay: 0,
+      emptiedAt: isEmpty ? (bottle.deactivatedAt ?? null) : null,
+    };
+  });
+
+  const openStates = states.filter((s) => s.isOpen);
+  const activeRatePerDay = openStates.reduce(
+    (sum, s) => sum + (s.ratePerDay ?? 0),
+    0
+  );
+  const openCostPerPill =
+    activeRatePerDay > 0
+      ? openStates.reduce(
+          (sum, s) => sum + (s.ratePerDay ?? 0) * s.costPerPill,
+          0
+        ) / activeRatePerDay
+      : 0;
 
   return {
-    states,
-    onHandExact,
-    onHand: Math.round(onHandExact),
-    incomingCount: Math.round(incomingCount),
-    incomingBottles: incomingStates.length,
-    nextIncomingAt:
-      incomingStates.length > 0 ? incomingStates[0].bottle.purchasedAt : null,
-    openCostPerPill,
-    sealedSpares: Math.max(0, nonEmpty.length - openStates.length),
-    bottleCount: nonEmpty.length,
-    openFillPct,
-    openRemaining: Math.round(openRemainingExact),
+    ...summarizePinnedLedger(states, openStates, now, openCostPerPill),
+    activeRatePerDay,
   };
+}
+
+function resolveGroupLedger<B extends BottleLike>(
+  members: GroupMember<B>[],
+  anchoredAt: number,
+  now: number,
+  drainMode: DrainMode,
+  consumptionBetween: (from: number, to: number) => number
+): GroupLedgerState<B> {
+  const tagged = tagMemberBottles(members);
+  if (resolveDrainMode(drainMode) === "manualOpen") {
+    if (hasPerBottleRates(tagged)) {
+      const ledger = getPerBottlePinnedLedger(tagged, anchoredAt, now);
+      return withOpenBrands(ledger, true, ledger.activeRatePerDay);
+    }
+    const ledger = getPinnedOpenLedger(
+      tagged,
+      anchoredAt,
+      now,
+      consumptionBetween
+    );
+    return withOpenBrands(ledger, false, 0);
+  }
+  const ledger = getBottleLedger(tagged, anchoredAt, now, consumptionBetween);
+  return withOpenBrands(ledger, false, 0);
 }
 
 /**
@@ -526,8 +684,8 @@ function getPinnedOpenLedger<B extends BottleLike>(
  * spans brands — so on-hand, the open bottle, cost-per-pill, and which brand is
  * open all fall out of the same drain.
  *
- * `drainMode: "manualOpen"` uses the pinned equal-split walk (ADR-0010) instead.
- * Missing / `"fifo"` is today's sequential walk.
+ * `drainMode: "manualOpen"` uses per-bottle pinned rates when present, or the
+ * pinned equal-split walk (ADR-0010). Missing / `"fifo"` is today's sequential walk.
  */
 export function getGroupState<B extends BottleLike>(
   members: GroupMember<B>[],
@@ -536,14 +694,13 @@ export function getGroupState<B extends BottleLike>(
   now: number = Date.now(),
   drainMode: DrainMode = "fifo"
 ): GroupLedgerState<B> {
-  const tagged = tagMemberBottles(members);
-  const ledger =
-    resolveDrainMode(drainMode) === "manualOpen"
-      ? getPinnedOpenLedger(tagged, anchoredAt, now, (from, to) =>
-          ((to - from) / MS_PER_DAY) * ratePerDay
-        )
-      : getBottleStates(tagged, anchoredAt, ratePerDay, now);
-  return withOpenBrands(ledger);
+  return resolveGroupLedger(
+    members,
+    anchoredAt,
+    now,
+    drainMode,
+    (from, to) => ((to - from) / MS_PER_DAY) * ratePerDay
+  );
 }
 
 export function getGroupStateForDosages<B extends BottleLike>(
@@ -553,14 +710,21 @@ export function getGroupStateForDosages<B extends BottleLike>(
   now: number = Date.now(),
   drainMode: DrainMode = "fifo"
 ): GroupLedgerState<B> {
-  const tagged = tagMemberBottles(members);
-  const consume = (from: number, to: number) =>
-    getGroupConsumptionBetween(memberDosages, from, to);
-  const ledger =
-    resolveDrainMode(drainMode) === "manualOpen"
-      ? getPinnedOpenLedger(tagged, anchoredAt, now, consume)
-      : getBottleLedger(tagged, anchoredAt, now, consume);
-  return withOpenBrands(ledger);
+  return resolveGroupLedger(
+    members,
+    anchoredAt,
+    now,
+    drainMode,
+    (from, to) => getGroupConsumptionBetween(memberDosages, from, to)
+  );
+}
+
+/** Effective group daily rate: per-bottle active sum when enabled, else fallback. */
+export function getEffectiveGroupRate(
+  ledger: Pick<GroupLedgerState, "usesPerBottleRates" | "activeRatePerDay">,
+  fallbackRatePerDay: number
+): number {
+  return ledger.usesPerBottleRates ? ledger.activeRatePerDay : fallbackRatePerDay;
 }
 
 /** Days-left for a group ledger. Paused (stock, nothing activated) is 0. */

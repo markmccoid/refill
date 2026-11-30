@@ -29,7 +29,11 @@ const {
   getBottleStatesForDosages,
   getConsumptionRate,
   getGroupState,
+  getGroupStateForDosages,
   getGroupDaysLeft,
+  hasPerBottleRates,
+  getPerBottlePinnedLedger,
+  getEffectiveGroupRate,
 } = loadSupplementUtils();
 
 const day = 86_400_000;
@@ -267,4 +271,184 @@ test("pause-aware bottle ledger skips paused intervals", () => {
   );
 
   assert.equal(ledger.onHand, 27);
+});
+
+function perBottlePinned(
+  count,
+  availableOffsetDays,
+  pinnedPillsPerWeek,
+  remaining = count,
+  extra = {}
+) {
+  return {
+    ...bottle(count, availableOffsetDays, remaining),
+    pinnedOpen: true,
+    pinnedPillsPerWeek,
+    ...extra,
+  };
+}
+
+test("hasPerBottleRates detects positive pinnedPillsPerWeek overrides", () => {
+  assert.equal(hasPerBottleRates([bottle(30, 0)]), false);
+  assert.equal(
+    hasPerBottleRates([{ ...bottle(30, 0), pinnedPillsPerWeek: 0 }]),
+    false
+  );
+  assert.equal(
+    hasPerBottleRates([{ ...bottle(30, 0), pinnedPillsPerWeek: 7 }]),
+    true
+  );
+});
+
+test("per-bottle rates drain independently without redistributing leftover", () => {
+  const ledger = getGroupState(
+    [
+      { supplementId: "a", bottles: [perBottlePinned(30, 0, 7, 2)] },
+      { supplementId: "b", bottles: [perBottlePinned(30, 0, 14, 30)] },
+    ],
+    jan1,
+    10,
+    jan1 + 5 * day,
+    "manualOpen"
+  );
+
+  assert.equal(ledger.usesPerBottleRates, true);
+  assert.equal(ledger.states[0].remaining, 0);
+  assert.equal(ledger.states[0].isOpen, false);
+  assert.equal(ledger.states[0].isEmpty, true);
+  assert.equal(ledger.states[0].ratePerDay, 0);
+
+  // Bottle B drains strictly at 14/wk = 2/day over 5 days -> 20 remaining.
+  assert.equal(ledger.states[1].remaining, 20);
+  assert.equal(ledger.states[1].isOpen, true);
+  assert.equal(ledger.states[1].ratePerDay, 2);
+  assert.equal(ledger.activeRatePerDay, 2);
+  assert.deepEqual(ledger.openSupplementIds, ["b"]);
+});
+
+test("per-bottle ledger computes analytical emptiedAt and preserves deactivatedAt", () => {
+  const preDeactivated = jan1 - 3 * day;
+  const ledger = getPerBottlePinnedLedger(
+    [
+      perBottlePinned(30, 0, 14, 5), // drains 2/day -> empties at jan1 + 2.5 days
+      perBottlePinned(30, 0, 7, 20), // still open at jan1 + 6 days (14 left)
+      {
+        ...bottle(30, -5, 0),
+        deactivatedAt: preDeactivated,
+        deactivatedReason: "emptied",
+      },
+      bottle(30, -4, 0),
+    ],
+    jan1,
+    jan1 + 6 * day
+  );
+
+  const [emptyNoDeactivated, drained, openBottle, preEmptied] = [
+    ledger.states.find((s) => s.bottle.purchasedAt === jan1 - 4 * day),
+    ledger.states.find((s) => s.bottle.remainingAtAnchor === 5),
+    ledger.states.find((s) => s.bottle.remainingAtAnchor === 20),
+    ledger.states.find((s) => s.bottle.deactivatedAt === preDeactivated),
+  ];
+
+  assert.equal(drained.remaining, 0);
+  assert.equal(drained.emptiedAt, jan1 + 2.5 * day);
+  assert.equal(openBottle.isOpen, true);
+  assert.equal(openBottle.emptiedAt, null);
+  assert.equal(preEmptied.emptiedAt, preDeactivated);
+  assert.equal(emptyNoDeactivated.emptiedAt, null);
+});
+
+test("per-bottle rate-weighted openCostPerPill, activeRatePerDay, and getEffectiveGroupRate", () => {
+  const b1 = {
+    ...perBottlePinned(100, 0, 7, 50),
+    price: 20, // $0.20/pill at 1/day
+  };
+  const b2 = {
+    ...perBottlePinned(100, 0, 14, 50),
+    price: 40, // $0.40/pill at 2/day
+  };
+  const ledger = getGroupState(
+    [
+      { supplementId: "a", bottles: [b1] },
+      { supplementId: "b", bottles: [b2] },
+    ],
+    jan1,
+    99,
+    jan1,
+    "manualOpen"
+  );
+
+  assert.equal(ledger.usesPerBottleRates, true);
+  assert.equal(ledger.activeRatePerDay, 3);
+  assert.ok(Math.abs(ledger.openCostPerPill - 1 / 3) < 1e-9);
+  assert.equal(getEffectiveGroupRate(ledger, 99), 3);
+
+  // Equal-split manualOpen keeps usesPerBottleRates false and uses fallback rate.
+  const equalLedger = getGroupState(
+    [
+      { supplementId: "a", bottles: [{ ...bottle(30, 0), pinnedOpen: true }] },
+    ],
+    jan1,
+    2.5,
+    jan1,
+    "manualOpen"
+  );
+  assert.equal(equalLedger.usesPerBottleRates, false);
+  assert.equal(equalLedger.activeRatePerDay, 0);
+  assert.equal(getEffectiveGroupRate(equalLedger, 2.5), 2.5);
+});
+
+test("per-bottle manualOpen freezes unpinned and incoming bottles and supports dosages dispatch", () => {
+  const ledger = getGroupStateForDosages(
+    [
+      {
+        supplementId: "a",
+        bottles: [perBottlePinned(10, 0, 14, 4)], // empties at day 2
+      },
+      {
+        supplementId: "b",
+        bottles: [
+          bottle(30, 0), // unpinned
+          perBottlePinned(30, 3, 7), // incoming pinned
+        ],
+      },
+    ],
+    jan1,
+    [{ personId: "p1", pillsPerWeek: 7 }],
+    jan1 + 2 * day,
+    "manualOpen"
+  );
+
+  assert.equal(ledger.usesPerBottleRates, true);
+  assert.equal(ledger.activeRatePerDay, 0);
+  assert.equal(getEffectiveGroupRate(ledger, 5), 0);
+  assert.equal(ledger.consumptionPaused, true);
+  assert.equal(ledger.states[0].remaining, 0);
+  assert.equal(ledger.states[1].remaining, 30);
+  assert.equal(ledger.states[2].remaining, 30);
+  assert.equal(ledger.onHand, 30);
+  assert.equal(ledger.incomingCount, 30);
+});
+
+test("fifo ignores pinnedPillsPerWeek and reports usesPerBottleRates false", () => {
+  const ledger = getGroupState(
+    [
+      { supplementId: "a", bottles: [bottle(10, 0)] },
+      {
+        supplementId: "b",
+        bottles: [perBottlePinned(30, 0, 14)],
+      },
+    ],
+    jan1,
+    2,
+    jan1 + 3 * day,
+    "fifo"
+  );
+
+  assert.equal(ledger.usesPerBottleRates, false);
+  assert.equal(ledger.activeRatePerDay, 0);
+  assert.equal(getEffectiveGroupRate(ledger, 2), 2);
+  assert.equal(ledger.states[0].remaining, 4);
+  assert.equal(ledger.states[1].remaining, 30);
+  assert.equal(ledger.openSupplementId, "a");
 });
