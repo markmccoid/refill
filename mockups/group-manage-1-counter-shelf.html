@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pre-Workout Group — Option 1: Counter &amp; Shelf</title>
+<style>
+  :root {
+    --st-surface: #ffffff;
+    --st-surface-alt: #f5f7f5;
+    --st-surface-inset: #eef2ee;
+    --st-text: #1c2620;
+    --st-text-muted: #5e6b63;
+    --st-text-faint: #849189;
+    --st-border: rgba(20, 40, 30, 0.13);
+    --st-border-soft: rgba(20, 40, 30, 0.08);
+    --st-primary: #2e7d5b;
+    --st-warn: #b07d18;
+    --st-crit: #c0492f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --st-surface: #1a211d;
+      --st-surface-alt: #232b26;
+      --st-surface-inset: #131915;
+      --st-text: #e6ebe7;
+      --st-text-muted: #a3b0a8;
+      --st-text-faint: #78847c;
+      --st-border: rgba(230, 245, 238, 0.16);
+      --st-border-soft: rgba(230, 245, 238, 0.09);
+      --st-primary: #45a87d;
+      --st-warn: #d9a742;
+      --st-crit: #e5735a;
+    }
+  }
+  :root {
+    --rf-surface: var(--card, var(--st-surface));
+    --rf-surface-alt: var(--secondary, var(--st-surface-alt));
+    --rf-inset: var(--background, var(--st-surface-inset));
+    --rf-text: var(--foreground, var(--st-text));
+    --rf-text-muted: var(--muted-foreground, var(--st-text-muted));
+    --rf-text-faint: var(--st-text-faint);
+    --rf-border: var(--border, var(--st-border));
+    --rf-border-soft: var(--st-border-soft);
+    --rf-primary: var(--success, var(--st-primary));
+    --rf-primary-soft: color-mix(in srgb, var(--rf-primary) 14%, transparent);
+    --rf-primary-border: color-mix(in srgb, var(--rf-primary) 35%, transparent);
+    --rf-warn: var(--warning, var(--st-warn));
+    --rf-warn-soft: color-mix(in srgb, var(--rf-warn) 15%, transparent);
+    --rf-warn-border: color-mix(in srgb, var(--rf-warn) 35%, transparent);
+    --rf-crit: var(--destructive, var(--st-crit));
+    --rf-crit-soft: color-mix(in srgb, var(--rf-crit) 15%, transparent);
+    --rf-crit-border: color-mix(in srgb, var(--rf-crit) 35%, transparent);
+    --rf-radius: var(--radius, 11px);
+    --rf-sans: var(--font-sans, "Hanken Grotesk", system-ui, -apple-system, sans-serif);
+    --rf-mono: var(--font-mono, "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: var(--rf-sans);
+    color: var(--rf-text);
+    font-size: 13.5px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+  }
+  input, select {
+    font: inherit;
+    color: var(--rf-text);
+    background: var(--rf-inset);
+    border: 1px solid var(--rf-border);
+    border-radius: 7px;
+    padding: 5px 8px;
+    outline: none;
+  }
+  input:focus, select:focus {
+    border-color: var(--rf-primary);
+  }
+  .mono {
+    font-family: var(--rf-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Outer shell: zero outer card, zero outer border, zero side padding */
+  .shell {
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header & KPI Strip */
+  .header-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .title-block {
+    flex: 1;
+    min-width: 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .title-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .title-line h1 {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .mode-tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--rf-primary-soft);
+    color: var(--rf-primary);
+    border: 1px solid var(--rf-primary-border);
+  }
+  .subtitle {
+    font-size: 12px;
+    color: var(--rf-text-muted);
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: var(--rf-primary);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--rf-surface);
+    border: 1px solid var(--rf-border);
+    color: var(--rf-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-outline:hover {
+    color: var(--rf-text);
+    background: var(--rf-surface-alt);
+  }
+  .btn-soft {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 7px;
+    background: var(--rf-primary-soft);
+    border: 1px solid var(--rf-primary-border);
+    color: var(--rf-primary);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-soft:hover { filter: brightness(1.08); }
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    color: var(--rf-text-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-ghost:hover {
+    background: var(--rf-surface-alt);
+    color: var(--rf-text);
+  }
+  .btn-warn-soft {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 7px;
+    background: var(--rf-warn-soft);
+    border: 1px solid var(--rf-warn-border);
+    color: var(--rf-warn);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kpi-box {
+    background: var(--rf-surface);
+    border: 1px solid var(--rf-border);
+    border-radius: var(--rf-radius);
+    padding: 8px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .kpi-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--rf-text-muted);
+  }
+  .kpi-val {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--rf-text-muted);
+  }
+
+  /* Toast */
+  .toast {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    background: var(--rf-primary-soft);
+    border: 1px solid var(--rf-primary-border);
+    color: var(--rf-primary);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .toast button {
+    font-size: 11.5px;
+    text-decoration: underline;
+    opacity: 0.85;
+  }
+
+  /* Add New Supplement Drawer */
+  .drawer {
+    background: var(--rf-surface);
+    border: 1px solid var(--rf-primary-border);
+    border-radius: var(--rf-radius);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .field.span-2 { grid-column: span 2; }
+  .field label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--rf-text-muted);
+  }
+  .drawer-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 6px;
+    border-top: 1px solid var(--rf-border-soft);
+  }
+  .check-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Zone Sections */
+  .zone {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .zone-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .zone-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--rf-text-muted);
+    white-space: nowrap;
+  }
+  .zone-title.active-title { color: var(--rf-primary); }
+  .zone-count {
+    font-family: var(--rf-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--rf-surface-alt);
+    border: 1px solid var(--rf-border);
+    color: var(--rf-text-muted);
+  }
+  .zone-rule {
+    flex: 1;
+    height: 1px;
+    background: var(--rf-border);
+  }
+  .zone-note {
+    font-size: 11px;
+    color: var(--rf-text-faint);
+    white-space: nowrap;
+  }
+
+  /* Zone 1: Active Counter Cards */
+  .active-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .counter-card {
+    background: var(--rf-surface);
+    border: 1px solid var(--rf-border);
+    border-radius: var(--rf-radius);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .counter-card.is-low {
+    border-color: var(--rf-warn-border);
+  }
+  .counter-card.is-crit {
+    border-color: var(--rf-crit-border);
+  }
+  .counter-main {
+    display: grid;
+    grid-template-columns: minmax(215px, 1.35fr) minmax(195px, 1.1fr) auto;
+    gap: 10px;
+    align-items: center;
+  }
+  .supp-id-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .supp-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    border: 1px solid var(--rf-border);
+    flex-shrink: 0;
+    user-select: none;
+    line-height: 1;
+  }
+  .supp-icon-sm { width: 38px; height: 38px; font-size: 18px; }
+  .supp-icon-shelf { width: 36px; height: 36px; font-size: 17px; }
+  .supp-icon-xs { width: 30px; height: 30px; font-size: 14px; border-radius: 8px; opacity: 0.78; }
+  .supp-icon-sun { background: linear-gradient(135deg, #fef3c7, #fde68a); }
+  .supp-icon-flame { background: linear-gradient(135deg, #ffedd5, #fdba74); }
+  .supp-icon-berry { background: linear-gradient(135deg, #ede9fe, #c4b5fd); }
+  .supp-icon-zap { background: linear-gradient(135deg, #fef9c3, #fde047); }
+  .supp-icon-sparkle { background: linear-gradient(135deg, #faf5ff, #e9d5ff); }
+  .supp-icon-muscle { background: linear-gradient(135deg, #fee2e2, #fca5a5); }
+  .supp-icon-droplet { background: linear-gradient(135deg, #e0f2fe, #7dd3fc); }
+  .supp-icon-leaf { background: linear-gradient(135deg, #ecfdf5, #d1fae5); }
+  .supp-icon-flask { background: linear-gradient(135deg, #ecfeff, #a5f3fc); }
+  .supp-icon-apple { background: linear-gradient(135deg, #fee2e2, #f87171); }
+  .supp-icon-shield { background: linear-gradient(135deg, #f1f5f9, #e2e8f0); }
+  @media (prefers-color-scheme: dark) {
+    .supp-icon-sun { background: linear-gradient(135deg, #5c4a1a, #8a6d20); }
+    .supp-icon-flame { background: linear-gradient(135deg, #7c2d12, #c2410c); }
+    .supp-icon-berry { background: linear-gradient(135deg, #4c1d95, #7c3aed); }
+    .supp-icon-zap { background: linear-gradient(135deg, #713f12, #a16207); }
+    .supp-icon-sparkle { background: linear-gradient(135deg, #4c1d95, #7c3aed); }
+    .supp-icon-muscle { background: linear-gradient(135deg, #7f1d1d, #b91c1c); }
+    .supp-icon-droplet { background: linear-gradient(135deg, #0c4a6e, #0369a1); }
+    .supp-icon-leaf { background: linear-gradient(135deg, #14532d, #166534); }
+    .supp-icon-flask { background: linear-gradient(135deg, #164e63, #0e7490); }
+    .supp-icon-apple { background: linear-gradient(135deg, #7f1d1d, #dc2626); }
+    .supp-icon-shield { background: linear-gradient(135deg, #334155, #475569); }
+  }
+  .supp-id {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .supp-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--rf-primary);
+    box-shadow: 0 0 0 3px var(--rf-primary-soft);
+    flex-shrink: 0;
+  }
+  .live-dot.warn {
+    background: var(--rf-warn);
+    box-shadow: 0 0 0 3px var(--rf-warn-soft);
+  }
+  .live-dot.crit {
+    background: var(--rf-crit);
+    box-shadow: 0 0 0 3px var(--rf-crit-soft);
+  }
+  .supp-flavor {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .supp-brand {
+    font-size: 12px;
+    color: var(--rf-text-muted);
+    font-weight: 500;
+  }
+  .supp-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--rf-text-muted);
+  }
+  .status-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+  .status-pill.ok { background: var(--rf-primary-soft); color: var(--rf-primary); }
+  .status-pill.warn { background: var(--rf-warn-soft); color: var(--rf-warn); }
+  .status-pill.crit { background: var(--rf-crit-soft); color: var(--rf-crit); }
+  .tub-toggle {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--rf-surface-alt);
+    border: 1px solid var(--rf-border);
+    color: var(--rf-text-muted);
+  }
+  .tub-toggle:hover {
+    color: var(--rf-text);
+    border-color: var(--rf-primary-border);
+  }
+
+  /* Servings Readout & Adjust Trigger */
+  .recount-box {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .recount-readout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .recount-text {
+    font-size: 12.5px;
+    line-height: 1.3;
+  }
+  .recount-text strong {
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+  .adjust-btn {
+    padding: 3px 9px;
+    border-radius: 7px;
+    background: var(--rf-surface-alt);
+    border: 1px solid var(--rf-border);
+    color: var(--rf-text-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .adjust-btn:hover {
+    color: var(--rf-text);
+    border-color: var(--rf-primary-border);
+  }
+  .adjust-btn.is-open {
+    background: var(--rf-primary-soft);
+    border-color: var(--rf-primary-border);
+    color: var(--rf-primary);
+  }
+  .adjust-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .track {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--rf-surface-alt);
+    overflow: hidden;
+    border: 1px solid var(--rf-border-soft);
+  }
+  .fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--rf-primary);
+    transition: width 0.15s ease;
+  }
+  .fill.warn { background: var(--rf-warn); }
+  .fill.crit { background: var(--rf-crit); }
+
+  /* Right action cluster */
+  .card-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .rate-pill {
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: var(--rf-surface-alt);
+    border: 1px solid var(--rf-border);
+    font-family: var(--rf-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .rate-pill:hover {
+    border-color: var(--rf-primary-border);
+    color: var(--rf-primary);
+  }
+
+  /* Inline sub-panels inside cards */
+  .inline-panel {
+    border-top: 1px solid var(--rf-border-soft);
+    padding-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .inline-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .chip-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .mini-chip {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--rf-surface-alt);
+    border: 1px solid var(--rf-border);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--rf-text-muted);
+  }
+  .mini-chip:hover { color: var(--rf-text); }
+  .mini-chip.active {
+    background: var(--rf-primary-soft);
+    border-color: var(--rf-primary-border);
+    color: var(--rf-primary);
+  }
+  .tub-chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tub-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: var(--rf-surface-alt);
+    border: 1px solid var(--rf-border);
+    font-size: 11.5px;
+  }
+  .tub-chip.is-open {
+    border-color: var(--rf-primary-border);
+    background: var(--rf-primary-soft);
+  }
+  .tub-chip.is-empty {
+    opacity: 0.6;
+  }
+
+  /* Zone 2: Sealed Shelf 2-Col Grid */
+  .shelf-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .shelf-card {
+    background: var(--rf-surface);
+    border: 1px solid var(--rf-border);
+    border-radius: var(--rf-radius);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .shelf-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .shelf-id {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  .shelf-pips {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--rf-text-muted);
+  }
+  .pip {
+    display: inline-block;
+    width: 8px;
+    height: 10px;
+    border-radius: 2px;
+    border: 1.5px solid var(--rf-primary);
+    background: var(--rf-primary-soft);
+  }
+  .pip.incoming {
+    border-style: dashed;
+    border-color: var(--rf-warn);
+    background: var(--rf-warn-soft);
+  }
+  .shelf-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-top: 2px;
+  }
+
+  /* Zone 3: Inactive Bottom List */
+  .inactive-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .inactive-card {
+    background: var(--rf-surface-alt);
+    border: 1px solid var(--rf-border-soft);
+    border-radius: var(--rf-radius);
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .inactive-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .inactive-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+  }
+  .inactive-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .inactive-date-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--rf-surface);
+    border: 1px solid var(--rf-border);
+    color: var(--rf-text-muted);
+    white-space: nowrap;
+  }
+  .reanchor-note {
+    font-size: 11px;
+    color: var(--rf-primary);
+    font-weight: 600;
+  }
+
+  @media (max-width: 680px) {
+    .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .counter-main { grid-template-columns: 1fr; }
+    .card-actions { justify-content: flex-start; }
+    .shelf-grid { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 440px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .field.span-2 { grid-column: span 1; }
+  }
+</style>
+</head>
+<body>
+<div class="shell" id="app"></div>
+
+<script>
+(() => {
+  const TODAY = "2026-11-30";
+
+  const ICON_CATALOG = {
+    sun: { glyph: "☀️", label: "Sun" },
+    flame: { glyph: "🔥", label: "Flame" },
+    berry: { glyph: "🫐", label: "Berry" },
+    zap: { glyph: "⚡", label: "Energy" },
+    sparkle: { glyph: "✨", label: "Sparkle" },
+    muscle: { glyph: "💪", label: "Muscle" },
+    droplet: { glyph: "💧", label: "Droplet" },
+    leaf: { glyph: "🌿", label: "Leaf" },
+    flask: { glyph: "🧪", label: "Flask" },
+    apple: { glyph: "🍎", label: "Apple" },
+    shield: { glyph: "🛡️", label: "Shield" }
+  };
+
+  function initialData() {
+    return [
+      {
+        id: "s1",
+        iconId: "sun",
+        brand: "Bucked Up",
+        name: "Woke AF",
+        flavor: "Miami",
+        jarSize: 30,
+        ratePerWeek: 2,
+        rateUnit: "week",
+        lastRatePerWeek: 2,
+        inactiveAt: null,
+        inactiveReason: null,
+        tubs: [
+          { id: "b1", count: 30, remaining: 3, price: 49.99, purchasedAt: "2026-09-19", status: "active", inactiveAt: null }
+        ]
+      },
+      {
+        id: "s2",
+        iconId: "flame",
+        brand: "Gorilla Mind",
+        name: "Gorilla Mode",
+        flavor: "Tiger's Blood",
+        jarSize: 40,
+        ratePerWeek: 3,
+        rateUnit: "week",
+        lastRatePerWeek: 3,
+        inactiveAt: null,
+        inactiveReason: null,
+        tubs: [
+          { id: "b2", count: 40, remaining: 14, price: 44.99, purchasedAt: "2026-10-04", status: "active", inactiveAt: null },
+          { id: "b3", count: 40, remaining: 40, price: 39.99, purchasedAt: "2026-11-01", status: "sealed", inactiveAt: null },
+          { id: "b4", count: 40, remaining: 40, price: 39.99, purchasedAt: "2026-11-01", status: "sealed", inactiveAt: null },
+          { id: "b5", count: 40, remaining: 0, price: 44.99, purchasedAt: "2026-08-12", status: "empty", inactiveAt: "2026-10-03" }
+        ]
+      },
+      {
+        id: "s3",
+        iconId: "berry",
+        brand: "Ghost",
+        name: "Ghost Legend",
+        flavor: "Sour Patch Redberry",
+        jarSize: 30,
+        ratePerWeek: 2,
+        rateUnit: "week",
+        lastRatePerWeek: 2,
+        inactiveAt: null,
+        inactiveReason: null,
+        tubs: [
+          { id: "b6", count: 30, remaining: 22, price: 42.99, purchasedAt: "2026-11-05", status: "active", inactiveAt: null },
+          { id: "b7", count: 30, remaining: 30, price: 38.50, purchasedAt: "2026-11-18", status: "sealed", inactiveAt: null }
+        ]
+      },
+      {
+        id: "s4",
+        iconId: "zap",
+        brand: "Cellucor",
+        name: "C4 Ultimate",
+        flavor: "Icy Blue Razz",
+        jarSize: 20,
+        ratePerWeek: 0,
+        rateUnit: "week",
+        lastRatePerWeek: 2,
+        inactiveAt: null,
+        inactiveReason: null,
+        tubs: [
+          { id: "b8", count: 20, remaining: 20, price: 34.99, purchasedAt: "2026-10-28", status: "sealed", inactiveAt: null },
+          { id: "b9", count: 20, remaining: 20, price: 34.99, purchasedAt: "2026-10-28", status: "sealed", inactiveAt: null },
+          { id: "b10", count: 20, remaining: 20, price: 34.99, purchasedAt: "2026-10-28", status: "sealed", inactiveAt: null }
+        ]
+      },
+      {
+        id: "s5",
+        iconId: "sparkle",
+        brand: "Ryse",
+        name: "Ryse Loaded Pre",
+        flavor: "Ring Pop",
+        jarSize: 30,
+        ratePerWeek: 0,
+        rateUnit: "week",
+        lastRatePerWeek: 2,
+        inactiveAt: null,
+        inactiveReason: null,
+        tubs: [
+          { id: "b11", count: 30, remaining: 30, price: 39.99, purchasedAt: "2026-11-10", status: "sealed", inactiveAt: null },
+          { id: "b12", count: 30, remaining: 30, price: 39.99, purchasedAt: "2026-11-10", status: "sealed", inactiveAt: null }
+        ]
+      },
+      {
+        id: "s6",
+        iconId: "muscle",
+        brand: "Transparent Labs",
+        name: "BULK",
+        flavor: "Strawberry Lemonade",
+        jarSize: 30,
+        ratePerWeek: 0,
+        rateUnit: "week",
+        lastRatePerWeek: 3,
+        inactiveAt: null,
+        inactiveReason: null,
+        tubs: [
+          { id: "b13", count: 30, remaining: 30, price: 49.99, purchasedAt: "2026-11-14", status: "sealed", inactiveAt: null }
+        ]
+      },
+      {
+        id: "s7",
+        iconId: "droplet",
+        brand: "Alani Nu",
+        name: "Alani Nu Pre",
+        flavor: "Breezeberry",
+        jarSize: 30,
+        ratePerWeek: 0,
+        rateUnit: "week",
+        lastRatePerWeek: 2,
+        inactiveAt: null,
+        inactiveReason: null,
+        tubs: [
+          { id: "b14", count: 30, remaining: 30, price: 39.99, purchasedAt: "2026-11-20", status: "sealed", inactiveAt: null },
+          { id: "b15", count: 30, remaining: 30, price: 37.99, purchasedAt: "2026-12-05", status: "incoming", inactiveAt: null }
+        ]
+      },
+      {
+        id: "s8",
+        iconId: "leaf",
+        brand: "Gorilla Mind",
+        name: "Gorilla Mode",
+        flavor: "Mojo Mojito",
+        jarSize: 40,
+        ratePerWeek: 0,
+        rateUnit: "week",
+        lastRatePerWeek: 3,
+        inactiveAt: "2026-11-24",
+        inactiveReason: "Auto-drained",
+        tubs: [
+          { id: "b16", count: 40, remaining: 0, price: 44.99, purchasedAt: "2026-08-22", status: "empty", inactiveAt: "2026-11-24" }
+        ]
+      },
+      {
+        id: "s9",
+        iconId: "flask",
+        brand: "Bucked Up",
+        name: "Bucked Up",
+        flavor: "Rocket Pop",
+        jarSize: 30,
+        ratePerWeek: 0,
+        rateUnit: "week",
+        lastRatePerWeek: 2,
+        inactiveAt: "2026-11-15",
+        inactiveReason: "Auto-drained",
+        tubs: [
+          { id: "b17", count: 30, remaining: 0, price: 44.99, purchasedAt: "2026-09-02", status: "empty", inactiveAt: "2026-11-15" }
+        ]
+      },
+      {
+        id: "s10",
+        iconId: "apple",
+        brand: "Ghost",
+        name: "Ghost Legend",
+        flavor: "Sonic Cherry Limeade",
+        jarSize: 30,
+        ratePerWeek: 0,
+        rateUnit: "week",
+        lastRatePerWeek: 2,
+        inactiveAt: "2026-10-29",
+        inactiveReason: "Finished",
+        tubs: [
+          { id: "b18", count: 30, remaining: 0, price: 42.99, purchasedAt: "2026-08-14", status: "empty", inactiveAt: "2026-10-29" }
+        ]
+      },
+      {
+        id: "s11",
+        iconId: "shield",
+        brand: "Optimum Nutrition",
+        name: "Gold Standard Pre",
+        flavor: "Blueberry Lemonade",
+        jarSize: 30,
+        ratePerWeek: 0,
+        rateUnit: "week",
+        lastRatePerWeek: 4,
+        inactiveAt: "2026-09-14",
+        inactiveReason: "Finished",
+        tubs: [
+          { id: "b19", count: 30, remaining: 0, price: 29.99, purchasedAt: "2026-07-05", status: "empty", inactiveAt: "2026-09-14" }
+        ]
+      }
+    ];
+  }
+
+  const state = {
+    supplements: initialData(),
+    nextId: 100,
+    showAddSupp: false,
+    // Inline action drawer per supplement: { id, type: "adjust" | "tubs" | "rate" | "addTub" | "activate" | "reactivate" }
+    openPanel: null,
+    reanchoredId: null,
+    toast: null,
+    drafts: {
+      newSupp: {
+        brand: "",
+        name: "",
+        flavor: "",
+        jarSize: 30,
+        qty: 1,
+        price: 39.99,
+        purchasedAt: TODAY,
+        activateNow: false,
+        rateValue: 2,
+        rateUnit: "week"
+      }
+    }
+  };
+
+  function fmtDate(iso) {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-").map(Number);
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return `${months[m - 1]} ${d}`;
+  }
+
+  function esc(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function renderSuppIcon(iconId, name, sizeClass) {
+    const icon = ICON_CATALOG[iconId] || ICON_CATALOG.zap;
+    const id = ICON_CATALOG[iconId] ? iconId : "zap";
+    return `<div class="supp-icon supp-icon-${id} ${sizeClass}" title="${esc(icon.label)}" aria-label="${esc(name)} icon"><span aria-hidden="true">${icon.glyph}</span></div>`;
+  }
+
+  function getActiveTub(supp) {
+    return supp.tubs.find((t) => t.status === "active") || null;
+  }
+
+  function getSealedTubs(supp) {
+    return supp.tubs.filter((t) => t.status === "sealed");
+  }
+
+  function getIncomingTubs(supp) {
+    return supp.tubs.filter((t) => t.status === "incoming");
+  }
+
+  function getCategory(supp) {
+    if (getActiveTub(supp)) return "active";
+    if (getSealedTubs(supp).length > 0 || getIncomingTubs(supp).length > 0) return "sealed";
+    return "inactive";
+  }
+
+  function getDaysLeft(supp) {
+    const active = getActiveTub(supp);
+    if (!active || supp.ratePerWeek <= 0) return Infinity;
+    return Math.ceil(active.remaining / (supp.ratePerWeek / 7));
+  }
+
+  function getStatusClass(days) {
+    if (!Number.isFinite(days)) return "ok";
+    if (days <= 7) return "crit";
+    if (days <= 25) return "warn";
+    return "ok";
+  }
+
+  function formatRate(perWeek, unit) {
+    if (unit === "day") {
+      const perDay = Math.round((perWeek / 7) * 10) / 10;
+      return `${perDay}/day`;
+    }
+    const r = Math.round(perWeek * 10) / 10;
+    return `${r}/wk`;
+  }
+
+  function computeKpis() {
+    const active = state.supplements.filter((s) => getCategory(s) === "active");
+    const totalTubs = state.supplements.reduce((n, s) => n + s.tubs.length, 0);
+    const nonEmptyTubs = state.supplements.reduce(
+      (n, s) => n + s.tubs.filter((t) => t.status !== "empty").length,
+      0
+    );
+    const openSrv = active.reduce((sum, s) => sum + (getActiveTub(s)?.remaining || 0), 0);
+    const sealedSrv = state.supplements.reduce(
+      (sum, s) => sum + s.tubs.filter((t) => t.status === "sealed").reduce((a, t) => a + t.remaining, 0),
+      0
+    );
+    const incomingSrv = state.supplements.reduce(
+      (sum, s) => sum + s.tubs.filter((t) => t.status === "incoming").reduce((a, t) => a + t.remaining, 0),
+      0
+    );
+    const totalRateWk = active.reduce((sum, s) => sum + (s.ratePerWeek || 0), 0);
+    const avgCost = active.length
+      ? active.reduce((sum, s) => {
+          const t = getActiveTub(s);
+          return sum + (t && t.count > 0 ? t.price / t.count : 0);
+        }, 0) / active.length
+      : 0;
+    return {
+      activeCount: active.length,
+      totalFlavors: state.supplements.length,
+      totalTubs,
+      nonEmptyTubs,
+      openSrv,
+      sealedSrv,
+      incomingSrv,
+      totalRateWk,
+      avgCost
+    };
+  }
+
+  function showToast(msg) {
+    state.toast = msg;
+  }
+
+  function togglePanel(id, type, initDraft) {
+    if (state.openPanel && state.openPanel.id === id && state.openPanel.type === type) {
+      state.openPanel = null;
+    } else {
+      state.openPanel = { id, type, draft: initDraft || {} };
+    }
+    render();
+  }
+
+  function updateRemaining(suppId, nextVal, commitEmpty) {
+    const supp = state.supplements.find((s) => s.id === suppId);
+    if (!supp) return;
+    const tub = getActiveTub(supp);
+    if (!tub) return;
+    const clamped = Math.max(0, Math.min(tub.count, Math.round(nextVal)));
+    tub.remaining = clamped;
+    state.reanchoredId = suppId;
+
+    if (clamped === 0 && commitEmpty) {
+      tub.status = "empty";
+      tub.inactiveAt = TODAY;
+      const spares = getSealedTubs(supp);
+      if (spares.length === 0) {
+        supp.lastRatePerWeek = supp.ratePerWeek || supp.lastRatePerWeek || 2;
+        supp.ratePerWeek = 0;
+        supp.inactiveAt = TODAY;
+        supp.inactiveReason = "Finished";
+        showToast(`${supp.name} · ${supp.flavor} reached 0 servings and moved to Inactive.`);
+      } else {
+        showToast(`${supp.name} · ${supp.flavor} open tub finished — ${spares.length} sealed spare(s) ready.`);
+      }
+    }
+    render();
+  }
+
+  function saveAdjust(suppId) {
+    if (!state.openPanel || state.openPanel.type !== "adjust") return;
+    const supp = state.supplements.find((s) => s.id === suppId);
+    const tub = supp && getActiveTub(supp);
+    if (!supp || !tub) return;
+    const rawDraft = state.openPanel.draft.srv;
+    const draftVal = rawDraft === "" || rawDraft === undefined || rawDraft === null || Number.isNaN(Number(rawDraft))
+      ? tub.remaining
+      : Number(rawDraft);
+    const clamped = Math.max(0, Math.min(tub.count, Math.round(draftVal)));
+    state.openPanel = null;
+    if (clamped > 0) {
+      showToast(`Updated ${supp.flavor} to ${clamped} / ${tub.count} ${clamped === 1 ? "serving left" : "servings left"}.`);
+    }
+    updateRemaining(suppId, draftVal, true);
+  }
+
+  function activateNextSpare(suppId) {
+    const supp = state.supplements.find((s) => s.id === suppId);
+    if (!supp) return;
+    const spare = getSealedTubs(supp).sort((a, b) => a.purchasedAt.localeCompare(b.purchasedAt))[0];
+    if (!spare) return;
+    spare.status = "active";
+    if (supp.ratePerWeek <= 0) supp.ratePerWeek = supp.lastRatePerWeek || 2;
+    supp.inactiveAt = null;
+    supp.inactiveReason = null;
+    state.reanchoredId = suppId;
+    showToast(`Opened sealed tub of ${supp.name} · ${supp.flavor} (${spare.remaining} srv).`);
+    render();
+  }
+
+  function deactivateSupp(suppId) {
+    const supp = state.supplements.find((s) => s.id === suppId);
+    if (!supp) return;
+    const active = getActiveTub(supp);
+    if (active) {
+      if (active.remaining <= 0) {
+        active.status = "empty";
+        active.inactiveAt = TODAY;
+      } else {
+        // Put back as paused/inactive? If user pauses an active tub with remaining > 0, keep remaining or treat as paused; if 0, empty
+        active.status = active.remaining > 0 ? "sealed" : "empty";
+      }
+    }
+    supp.lastRatePerWeek = supp.ratePerWeek || supp.lastRatePerWeek || 2;
+    supp.ratePerWeek = 0;
+    supp.inactiveAt = TODAY;
+    supp.inactiveReason = "Paused";
+    state.openPanel = null;
+    showToast(`${supp.name} · ${supp.flavor} moved to Inactive (${fmtDate(TODAY)}).`);
+    render();
+  }
+
+  function confirmActivate(suppId, rateVal, rateUnit) {
+    const supp = state.supplements.find((s) => s.id === suppId);
+    if (!supp) return;
+    const weekly = rateUnit === "day" ? rateVal * 7 : rateVal;
+    if (weekly <= 0) return;
+    const tub = getSealedTubs(supp).sort((a, b) => a.purchasedAt.localeCompare(b.purchasedAt))[0];
+    if (!tub) return;
+    tub.status = "active";
+    supp.ratePerWeek = weekly;
+    supp.rateUnit = rateUnit;
+    supp.lastRatePerWeek = weekly;
+    supp.inactiveAt = null;
+    supp.inactiveReason = null;
+    state.openPanel = null;
+    state.reanchoredId = suppId;
+    showToast(`Activated ${supp.name} · ${supp.flavor} at ${formatRate(weekly, rateUnit)}.`);
+    render();
+  }
+
+  function confirmReactivate(suppId, servingsLeft, rateVal, rateUnit) {
+    const supp = state.supplements.find((s) => s.id === suppId);
+    if (!supp) return;
+    const weekly = rateUnit === "day" ? rateVal * 7 : rateVal;
+    if (weekly <= 0) return;
+    // Prefer most recently emptied tub, else sealed
+    let tub = [...supp.tubs]
+      .filter((t) => t.status === "empty")
+      .sort((a, b) => (b.inactiveAt || "").localeCompare(a.inactiveAt || ""))[0];
+    if (!tub) tub = getSealedTubs(supp)[0];
+    if (!tub) return;
+    const qty = Math.max(1, Math.min(tub.count, Math.round(servingsLeft || 1)));
+    tub.remaining = qty;
+    tub.status = "active";
+    tub.inactiveAt = null;
+    supp.ratePerWeek = weekly;
+    supp.rateUnit = rateUnit;
+    supp.lastRatePerWeek = weekly;
+    supp.inactiveAt = null;
+    supp.inactiveReason = null;
+    state.openPanel = null;
+    state.reanchoredId = suppId;
+    showToast(`Reactivated ${supp.name} · ${supp.flavor} with ${qty} servings left at ${formatRate(weekly, rateUnit)}.`);
+    render();
+  }
+
+  function confirmAddTub(suppId, count, qty, price, purchasedAt, activateNow, rateVal, rateUnit) {
+    const supp = state.supplements.find((s) => s.id === suppId);
+    if (!supp) return;
+    const n = Math.max(1, Math.min(10, Math.round(qty || 1)));
+    const cap = Math.max(1, Math.round(count || supp.jarSize));
+    const isIncoming = purchasedAt > TODAY;
+    let firstId = null;
+    for (let i = 0; i < n; i++) {
+      const id = `b${++state.nextId}`;
+      if (!firstId) firstId = id;
+      supp.tubs.push({
+        id,
+        count: cap,
+        remaining: cap,
+        price: Number(price) || 0,
+        purchasedAt: purchasedAt || TODAY,
+        status: isIncoming ? "incoming" : "sealed",
+        inactiveAt: null
+      });
+    }
+    if (activateNow && !isIncoming && !getActiveTub(supp)) {
+      const created = supp.tubs.find((t) => t.id === firstId);
+      if (created) created.status = "active";
+      const weekly = rateUnit === "day" ? rateVal * 7 : rateVal;
+      supp.ratePerWeek = weekly > 0 ? weekly : (supp.lastRatePerWeek || 2);
+      supp.rateUnit = rateUnit || "week";
+      supp.inactiveAt = null;
+      supp.inactiveReason = null;
+    } else if (!isIncoming && getCategory(supp) === "inactive") {
+      // Newly stocked tub moves inactive item onto the sealed shelf
+      supp.inactiveAt = null;
+      supp.inactiveReason = null;
+    }
+    state.openPanel = null;
+    showToast(`Added ${n} tub${n > 1 ? "s" : ""} (${cap} srv each) to ${supp.name} · ${supp.flavor}.`);
+    render();
+  }
+
+  function submitNewSupplement() {
+    const d = state.drafts.newSupp;
+    const name = (d.name || "").trim();
+    const flavor = (d.flavor || "").trim();
+    const brand = (d.brand || "").trim();
+    if (!name && !flavor) return;
+    const cap = Math.max(1, Math.round(Number(d.jarSize) || 30));
+    const n = Math.max(1, Math.min(10, Math.round(Number(d.qty) || 1)));
+    const price = Math.max(0, Number(d.price) || 0);
+    const purchasedAt = d.purchasedAt || TODAY;
+    const isIncoming = purchasedAt > TODAY;
+    const tubs = [];
+    for (let i = 0; i < n; i++) {
+      tubs.push({
+        id: `b${++state.nextId}`,
+        count: cap,
+        remaining: cap,
+        price,
+        purchasedAt,
+        status: i === 0 && d.activateNow && !isIncoming ? "active" : (isIncoming ? "incoming" : "sealed"),
+        inactiveAt: null
+      });
+    }
+    const weekly = d.rateUnit === "day" ? Number(d.rateValue) * 7 : Number(d.rateValue);
+    const supp = {
+      id: `s${++state.nextId}`,
+      iconId: "zap",
+      brand: brand || "Custom",
+      name: name || flavor,
+      flavor: flavor || "Original",
+      jarSize: cap,
+      ratePerWeek: d.activateNow && !isIncoming ? Math.max(0.5, weekly || 2) : 0,
+      rateUnit: d.rateUnit || "week",
+      lastRatePerWeek: Math.max(0.5, weekly || 2),
+      inactiveAt: null,
+      inactiveReason: null,
+      tubs
+    };
+    state.supplements.unshift(supp);
+    state.showAddSupp = false;
+    state.drafts.newSupp = {
+      brand: "",
+      name: "",
+      flavor: "",
+      jarSize: 30,
+      qty: 1,
+      price: 39.99,
+      purchasedAt: TODAY,
+      activateNow: false,
+      rateValue: 2,
+      rateUnit: "week"
+    };
+    showToast(`Added ${supp.name} · ${supp.flavor} (${n} tub${n > 1 ? "s" : ""}).`);
+    render();
+  }
+
+  function renderInlineAdjust(supp, tub, panel) {
+    const val = panel.draft.srv ?? tub.remaining;
+    const numVal = val === "" ? NaN : Number(val);
+    return `
+      <div class="inline-panel">
+        <div class="inline-row">
+          <label for="adjust-srv-${supp.id}" style="font-weight:600;">Actual servings left (0–${tub.count}):</label>
+          <input id="adjust-srv-${supp.id}" type="number" min="0" max="${tub.count}" step="1" value="${esc(val)}" data-field="adjust-srv" class="mono" style="width:64px;" />
+          <div class="chip-group">
+            <button type="button" class="mini-chip" data-act="adjust-delta" data-id="${supp.id}" data-delta="5">+5</button>
+            <button type="button" class="mini-chip" data-act="adjust-delta" data-id="${supp.id}" data-delta="10">+10</button>
+            <button type="button" class="mini-chip ${numVal === tub.count ? "active" : ""}" data-act="adjust-full" data-id="${supp.id}">Full</button>
+          </div>
+          <div class="adjust-actions">
+            <button type="button" class="btn-ghost" data-act="close-panel">Cancel</button>
+            <button type="button" class="btn-primary" style="padding:4px 11px; font-size:11.5px;" data-act="save-adjust" data-id="${supp.id}">Save</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderInlineRateEditor(supp, panel) {
+    const unit = panel.draft.unit || supp.rateUnit || "week";
+    const rawVal = panel.draft.val !== undefined
+      ? panel.draft.val
+      : (unit === "day" ? Math.round((supp.ratePerWeek / 7) * 10) / 10 : supp.ratePerWeek);
+    return `
+      <div class="inline-panel">
+        <div class="inline-row">
+          <span style="font-weight:600;">Cadence:</span>
+          <div class="chip-group">
+            <button type="button" class="mini-chip ${unit === "week" ? "active" : ""}" data-act="panel-unit" data-unit="week">Per week</button>
+            <button type="button" class="mini-chip ${unit === "day" ? "active" : ""}" data-act="panel-unit" data-unit="day">Per day</button>
+          </div>
+          <input type="number" min="0.5" step="0.5" value="${rawVal}" data-field="panel-rate" style="width:66px;" class="mono" />
+          <span style="color:var(--rf-text-muted);">${unit === "day" ? "srv/day" : "srv/wk"}</span>
+          <div class="chip-group">
+            <button type="button" class="mini-chip" data-act="preset-rate" data-val="1" data-unit="week">1/wk</button>
+            <button type="button" class="mini-chip" data-act="preset-rate" data-val="2" data-unit="week">2/wk</button>
+            <button type="button" class="mini-chip" data-act="preset-rate" data-val="3" data-unit="week">3/wk</button>
+            <button type="button" class="mini-chip" data-act="preset-rate" data-val="5" data-unit="week">5/wk</button>
+            <button type="button" class="mini-chip" data-act="preset-rate" data-val="1" data-unit="day">1/day</button>
+          </div>
+          <button type="button" class="btn-primary" style="padding:4px 10px; font-size:11.5px; margin-left:auto;" data-act="save-rate" data-id="${supp.id}">Save rate</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderInlineAddTub(supp, panel) {
+    const lastTub = supp.tubs[supp.tubs.length - 1];
+    const count = panel.draft.count ?? supp.jarSize;
+    const qty = panel.draft.qty ?? 1;
+    const price = panel.draft.price ?? (lastTub ? lastTub.price : 39.99);
+    const purchasedAt = panel.draft.purchasedAt ?? TODAY;
+    const activateNow = panel.draft.activateNow ?? false;
+    const canActivate = !getActiveTub(supp);
+    return `
+      <div class="inline-panel">
+        <div class="inline-row">
+          <span style="font-weight:600;">Add tub(s) to ${esc(supp.flavor)}:</span>
+          <label style="font-size:11px; color:var(--rf-text-muted);">Qty <input type="number" min="1" max="10" value="${qty}" data-field="tub-qty" class="mono" style="width:48px;" /></label>
+          <label style="font-size:11px; color:var(--rf-text-muted);">Srv/tub <input type="number" min="1" value="${count}" data-field="tub-count" class="mono" style="width:56px;" /></label>
+          <label style="font-size:11px; color:var(--rf-text-muted);">$ <input type="number" min="0" step="0.01" value="${price}" data-field="tub-price" class="mono" style="width:66px;" /></label>
+          <label style="font-size:11px; color:var(--rf-text-muted);">Avail <input type="date" value="${purchasedAt}" data-field="tub-date" style="width:124px;" /></label>
+          ${canActivate ? `<label class="check-row"><input type="checkbox" data-field="tub-activate" ${activateNow ? "checked" : ""} /> Activate now</label>` : ""}
+          <button type="button" class="btn-primary" style="padding:4px 10px; font-size:11.5px; margin-left:auto;" data-act="save-add-tub" data-id="${supp.id}">Add tub</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderInlineActivate(supp, panel) {
+    const unit = panel.draft.unit || "week";
+    const val = panel.draft.val ?? (unit === "day" ? 1 : (supp.lastRatePerWeek || 2));
+    const oldest = getSealedTubs(supp).sort((a, b) => a.purchasedAt.localeCompare(b.purchasedAt))[0];
+    const weekly = unit === "day" ? val * 7 : val;
+    const estDays = oldest && weekly > 0 ? Math.ceil(oldest.remaining / (weekly / 7)) : 0;
+    return `
+      <div class="inline-panel">
+        <div class="inline-row">
+          <span style="font-weight:600;">Start taking:</span>
+          <div class="chip-group">
+            <button type="button" class="mini-chip ${unit === "week" ? "active" : ""}" data-act="panel-unit" data-unit="week">Per week</button>
+            <button type="button" class="mini-chip ${unit === "day" ? "active" : ""}" data-act="panel-unit" data-unit="day">Per day</button>
+          </div>
+          <input type="number" min="0.5" step="0.5" value="${val}" data-field="panel-rate" class="mono" style="width:60px;" />
+          <div class="chip-group">
+            <button type="button" class="mini-chip" data-act="preset-rate" data-val="2" data-unit="week">2/wk</button>
+            <button type="button" class="mini-chip" data-act="preset-rate" data-val="3" data-unit="week">3/wk</button>
+            <button type="button" class="mini-chip" data-act="preset-rate" data-val="1" data-unit="day">1/day</button>
+          </div>
+          ${estDays ? `<span class="mono" style="font-size:11px; color:var(--rf-text-muted);">~${estDays}d/tub</span>` : ""}
+          <button type="button" class="btn-primary" style="padding:4px 10px; font-size:11.5px; margin-left:auto;" data-act="confirm-activate" data-id="${supp.id}">Confirm</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderInlineReactivate(supp, panel) {
+    const unit = panel.draft.unit || "week";
+    const srv = panel.draft.srv ?? 8;
+    const val = panel.draft.val ?? (unit === "day" ? 1 : (supp.lastRatePerWeek || 3));
+    return `
+      <div class="inline-panel">
+        <div class="inline-row">
+          <span style="font-weight:600;">Servings left:</span>
+          <div class="chip-group">
+            ${[5, 8, 10, 15].map((n) => `<button type="button" class="mini-chip ${srv === n ? "active" : ""}" data-act="react-srv-chip" data-srv="${n}">${n}</button>`).join("")}
+          </div>
+          <input type="number" min="1" max="${supp.jarSize}" value="${srv}" data-field="react-srv" class="mono" style="width:58px;" />
+          <span style="color:var(--rf-text-muted);">/ ${supp.jarSize}</span>
+        </div>
+        <div class="inline-row">
+          <span style="font-weight:600;">Rate:</span>
+          <div class="chip-group">
+            <button type="button" class="mini-chip ${unit === "week" ? "active" : ""}" data-act="panel-unit" data-unit="week">Per week</button>
+            <button type="button" class="mini-chip ${unit === "day" ? "active" : ""}" data-act="panel-unit" data-unit="day">Per day</button>
+          </div>
+          <input type="number" min="0.5" step="0.5" value="${val}" data-field="panel-rate" class="mono" style="width:60px;" />
+          <button type="button" class="btn-primary" style="padding:4px 11px; font-size:11.5px; margin-left:auto;" data-act="confirm-reactivate" data-id="${supp.id}">Reactivate</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderTubListPanel(supp) {
+    return `
+      <div class="inline-panel">
+        <div class="tub-chip-list">
+          ${supp.tubs.map((t, idx) => `
+            <div class="tub-chip ${t.status === "active" ? "is-open" : t.status === "empty" ? "is-empty" : ""}">
+              <span class="mono" style="font-weight:700;">#${idx + 1}</span>
+              <span>${t.status === "active" ? "Open" : t.status === "sealed" ? "Sealed" : t.status === "incoming" ? "Incoming" : "Emptied"}</span>
+              <span class="mono">${t.remaining}/${t.count}</span>
+              <span class="mono" style="color:var(--rf-text-muted);">$${t.price.toFixed(2)}</span>
+              <span style="color:var(--rf-text-faint);">${t.status === "empty" && t.inactiveAt ? "out " + fmtDate(t.inactiveAt) : fmtDate(t.purchasedAt)}</span>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  function render() {
+    const kpis = computeKpis();
+    const active = state.supplements
+      .filter((s) => getCategory(s) === "active")
+      .sort((a, b) => getDaysLeft(a) - getDaysLeft(b));
+    const sealed = state.supplements
+      .filter((s) => getCategory(s) === "sealed")
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const inactive = state.supplements
+      .filter((s) => getCategory(s) === "inactive")
+      .sort((a, b) => (b.inactiveAt || "").localeCompare(a.inactiveAt || ""));
+
+    const ns = state.drafts.newSupp;
+
+    document.getElementById("app").innerHTML = `
+      <div class="header-row">
+        <div class="title-block">
+          <div class="title-line">
+            <h1>Pre-Workout</h1>
+            <span class="mode-tag">Rotation · ${kpis.totalTubs} tubs across ${kpis.totalFlavors} flavors</span>
+          </div>
+          <p class="subtitle">Active flavors on the counter at top, sealed stock in the middle, finished tubs dated at the bottom.</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn-outline" data-act="reset-demo">Reset</button>
+          <button type="button" class="btn-primary" data-act="toggle-new-supp">${state.showAddSupp ? "Close" : "+ New supplement"}</button>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-box">
+          <span class="kpi-label">Active on counter</span>
+          <span class="kpi-val mono">${kpis.activeCount} <span style="font-size:12px; font-weight:500; color:var(--rf-text-muted);">(${kpis.totalRateWk.toFixed(1)} srv/wk)</span></span>
+          <span class="kpi-sub mono">${kpis.openSrv} open srv left</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Sealed on shelf</span>
+          <span class="kpi-val mono">${kpis.sealedSrv} srv</span>
+          <span class="kpi-sub">${kpis.incomingSrv > 0 ? `+${kpis.incomingSrv} incoming` : "Ready to open"}</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Total inventory</span>
+          <span class="kpi-val mono">${kpis.nonEmptyTubs} tubs</span>
+          <span class="kpi-sub mono">${kpis.openSrv + kpis.sealedSrv} available srv</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Active avg cost</span>
+          <span class="kpi-val mono">$${kpis.avgCost.toFixed(2)}</span>
+          <span class="kpi-sub">per serving</span>
+        </div>
+      </div>
+
+      ${state.toast ? `
+        <div class="toast">
+          <span>${esc(state.toast)}</span>
+          <button type="button" data-act="dismiss-toast">Dismiss</button>
+        </div>
+      ` : ""}
+
+      ${state.showAddSupp ? `
+        <div class="drawer">
+          <div class="drawer-head">
+            <span>Add new pre-workout to group</span>
+            <button type="button" class="btn-ghost" data-act="toggle-new-supp">Cancel</button>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Brand</label>
+              <input type="text" placeholder="e.g. Gorilla Mind" value="${esc(ns.brand)}" data-new="brand" />
+            </div>
+            <div class="field">
+              <label>Product name</label>
+              <input type="text" placeholder="e.g. Gorilla Mode" value="${esc(ns.name)}" data-new="name" />
+            </div>
+            <div class="field span-2">
+              <label>Flavor / Variant</label>
+              <input type="text" placeholder="e.g. Bombsicle" value="${esc(ns.flavor)}" data-new="flavor" />
+            </div>
+            <div class="field">
+              <label>Servings / tub</label>
+              <input type="number" min="1" value="${ns.jarSize}" data-new="jarSize" class="mono" />
+            </div>
+            <div class="field">
+              <label>Tubs bought</label>
+              <input type="number" min="1" max="10" value="${ns.qty}" data-new="qty" class="mono" />
+            </div>
+            <div class="field">
+              <label>Price / tub ($)</label>
+              <input type="number" min="0" step="0.01" value="${ns.price}" data-new="price" class="mono" />
+            </div>
+            <div class="field">
+              <label>Available date</label>
+              <input type="date" value="${ns.purchasedAt}" data-new="purchasedAt" />
+            </div>
+          </div>
+          <div class="drawer-foot">
+            <div class="inline-row">
+              <label class="check-row">
+                <input type="checkbox" data-new="activateNow" ${ns.activateNow ? "checked" : ""} />
+                Activate immediately
+              </label>
+              ${ns.activateNow ? `
+                <input type="number" min="0.5" step="0.5" value="${ns.rateValue}" data-new="rateValue" class="mono" style="width:62px;" />
+                <select data-new="rateUnit">
+                  <option value="week" ${ns.rateUnit === "week" ? "selected" : ""}>per week</option>
+                  <option value="day" ${ns.rateUnit === "day" ? "selected" : ""}>per day</option>
+                </select>
+              ` : ""}
+            </div>
+            <button type="button" class="btn-primary" data-act="submit-new-supp">Save to Pre-Workout</button>
+          </div>
+        </div>
+      ` : ""}
+
+      <!-- ZONE 1: ACTIVE ON COUNTER -->
+      <section class="zone">
+        <div class="zone-head">
+          <span class="zone-title active-title">Active on counter</span>
+          <span class="zone-count">${active.length}</span>
+          <span class="zone-rule"></span>
+          <span class="zone-note">Ordered soonest to empty</span>
+        </div>
+        <div class="active-stack">
+          ${active.length === 0 ? `
+            <div class="counter-card" style="color:var(--rf-text-muted); font-size:12.5px;">
+              No tubs currently active on the counter. Activate one from Sealed below.
+            </div>
+          ` : active.map((s) => {
+            const tub = getActiveTub(s);
+            const spares = getSealedTubs(s).length;
+            const incoming = getIncomingTubs(s).length;
+            const days = getDaysLeft(s);
+            const sc = getStatusClass(days);
+            const pct = tub && tub.count > 0 ? Math.min(100, (tub.remaining / tub.count) * 100) : 0;
+            const panel = state.openPanel && state.openPanel.id === s.id ? state.openPanel : null;
+            return `
+              <div class="counter-card ${sc === "warn" ? "is-low" : sc === "crit" ? "is-crit" : ""}">
+                <div class="counter-main">
+                  <div class="supp-id-wrap">
+                    ${renderSuppIcon(s.iconId, s.flavor, "supp-icon-sm")}
+                    <div class="supp-id">
+                      <div class="supp-name-row">
+                        <span class="live-dot ${sc === "warn" ? "warn" : sc === "crit" ? "crit" : ""}"></span>
+                        <span class="supp-flavor">${esc(s.flavor)}</span>
+                        <span class="supp-brand">· ${esc(s.name)}</span>
+                      </div>
+                      <div class="supp-meta">
+                        <span class="status-pill ${sc}">${Number.isFinite(days) ? `~${days}d left` : "Paused"}</span>
+                        <button type="button" class="tub-toggle" data-act="toggle-panel" data-type="tubs" data-id="${s.id}">
+                          ${s.tubs.length} tub${s.tubs.length > 1 ? "s" : ""}${spares > 0 ? ` · +${spares} sealed` : ""}${incoming > 0 ? ` · +${incoming} incoming` : ""} ▾
+                        </button>
+                        ${state.reanchoredId === s.id ? `<span class="reanchor-note">Re-anchored</span>` : ""}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="recount-box">
+                    <div class="recount-readout">
+                      <span class="recount-text">
+                        <strong class="mono">${tub.remaining}</strong> <span style="color:var(--rf-text-muted);">/ <span class="mono">${tub.count}</span> ${tub.remaining === 1 ? "serving left" : "servings left"}</span>
+                      </span>
+                      <button type="button" class="adjust-btn ${panel && panel.type === "adjust" ? "is-open" : ""}" data-act="toggle-panel" data-type="adjust" data-id="${s.id}" aria-expanded="${panel && panel.type === "adjust" ? "true" : "false"}">Adjust</button>
+                    </div>
+                    <div class="track"><div class="fill ${sc === "warn" ? "warn" : sc === "crit" ? "crit" : ""}" style="width:${pct}%"></div></div>
+                  </div>
+
+                  <div class="card-actions">
+                    <button type="button" class="rate-pill" data-act="toggle-panel" data-type="rate" data-id="${s.id}" title="Edit intake cadence">
+                      ${formatRate(s.ratePerWeek, s.rateUnit)}
+                    </button>
+                    <button type="button" class="btn-soft" data-act="toggle-panel" data-type="addTub" data-id="${s.id}">+ Tub</button>
+                    <button type="button" class="btn-ghost" data-act="deactivate" data-id="${s.id}">Pause</button>
+                  </div>
+                </div>
+
+                ${tub.remaining === 0 && spares > 0 ? `
+                  <div class="inline-panel">
+                    <div class="inline-row">
+                      <span style="color:var(--rf-warn); font-weight:600;">Open tub is at 0 servings.</span>
+                      <button type="button" class="btn-soft" data-act="open-spare" data-id="${s.id}">Open next sealed tub (${spares} left)</button>
+                      <button type="button" class="btn-ghost" data-act="deactivate" data-id="${s.id}">Move to Inactive</button>
+                    </div>
+                  </div>
+                ` : ""}
+
+                ${panel && panel.type === "adjust" ? renderInlineAdjust(s, tub, panel) : ""}
+                ${panel && panel.type === "rate" ? renderInlineRateEditor(s, panel) : ""}
+                ${panel && panel.type === "addTub" ? renderInlineAddTub(s, panel) : ""}
+                ${panel && panel.type === "tubs" ? renderTubListPanel(s) : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </section>
+
+      <!-- ZONE 2: ON THE SHELF (SEALED) -->
+      <section class="zone">
+        <div class="zone-head">
+          <span class="zone-title">On the shelf · Sealed</span>
+          <span class="zone-count">${sealed.length}</span>
+          <span class="zone-rule"></span>
+          <span class="zone-note">Frozen until activated</span>
+        </div>
+        <div class="shelf-grid">
+          ${sealed.map((s) => {
+            const sealedTubs = getSealedTubs(s);
+            const incomingTubs = getIncomingTubs(s);
+            const totalSrv = sealedTubs.reduce((sum, t) => sum + t.remaining, 0);
+            const panel = state.openPanel && state.openPanel.id === s.id ? state.openPanel : null;
+            return `
+              <div class="shelf-card">
+                <div class="shelf-top">
+                  <div class="shelf-id">
+                    ${renderSuppIcon(s.iconId, s.flavor, "supp-icon-shelf")}
+                    <div style="min-width:0;">
+                      <div class="supp-flavor" style="font-size:13.5px;">${esc(s.flavor)}</div>
+                      <div class="supp-brand">${esc(s.name)} · ${esc(s.brand)}</div>
+                    </div>
+                  </div>
+                  <button type="button" class="tub-toggle" data-act="toggle-panel" data-type="tubs" data-id="${s.id}">
+                    <span class="mono">${totalSrv}</span> srv ▾
+                  </button>
+                </div>
+                <div class="shelf-pips">
+                  ${sealedTubs.map(() => `<span class="pip" title="Sealed tub"></span>`).join("")}
+                  ${incomingTubs.map(() => `<span class="pip incoming" title="Incoming tub"></span>`).join("")}
+                  <span class="mono">${sealedTubs.length} sealed</span>
+                  ${incomingTubs.length > 0 ? `<span class="mono" style="color:var(--rf-warn);">· +${incomingTubs.length} arriving ${fmtDate(incomingTubs[0].purchasedAt)}</span>` : ""}
+                </div>
+                <div class="shelf-actions">
+                  <button type="button" class="btn-soft" data-act="toggle-panel" data-type="activate" data-id="${s.id}">Activate</button>
+                  <button type="button" class="btn-ghost" data-act="toggle-panel" data-type="addTub" data-id="${s.id}">+ Tub</button>
+                </div>
+                ${panel && panel.type === "activate" ? renderInlineActivate(s, panel) : ""}
+                ${panel && panel.type === "addTub" ? renderInlineAddTub(s, panel) : ""}
+                ${panel && panel.type === "tubs" ? renderTubListPanel(s) : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </section>
+
+      <!-- ZONE 3: INACTIVE / FINISHED -->
+      <section class="zone">
+        <div class="zone-head">
+          <span class="zone-title">Inactive · Finished</span>
+          <span class="zone-count">${inactive.length}</span>
+          <span class="zone-rule"></span>
+          <span class="zone-note">Most recently inactive first</span>
+        </div>
+        <div class="inactive-list">
+          ${inactive.map((s) => {
+            const panel = state.openPanel && state.openPanel.id === s.id ? state.openPanel : null;
+            return `
+              <div class="inactive-card">
+                <div class="inactive-main">
+                  <div class="inactive-left">
+                    ${renderSuppIcon(s.iconId, s.flavor, "supp-icon-xs")}
+                    <div class="inactive-info">
+                      <span class="supp-flavor" style="font-size:13px;">${esc(s.flavor)}</span>
+                      <span class="supp-brand">· ${esc(s.name)}</span>
+                      <span class="inactive-date-badge mono">Inactive ${fmtDate(s.inactiveAt)}${s.inactiveReason ? ` · ${esc(s.inactiveReason)}` : ""}</span>
+                      <span class="mono" style="font-size:11px; color:var(--rf-text-faint);">was ${s.lastRatePerWeek || 2}/wk</span>
+                    </div>
+                  </div>
+                  <div class="card-actions">
+                    <button type="button" class="btn-warn-soft" data-act="toggle-panel" data-type="reactivate" data-id="${s.id}">Reactivate</button>
+                    <button type="button" class="btn-ghost" data-act="toggle-panel" data-type="addTub" data-id="${s.id}">+ New tub</button>
+                  </div>
+                </div>
+                ${panel && panel.type === "reactivate" ? renderInlineReactivate(s, panel) : ""}
+                ${panel && panel.type === "addTub" ? renderInlineAddTub(s, panel) : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </section>
+    `;
+  }
+
+  const root = document.getElementById("app");
+
+  root.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-act]");
+    if (!btn) return;
+    const act = btn.dataset.act;
+    const id = btn.dataset.id;
+
+    if (act === "reset-demo") {
+      state.supplements = initialData();
+      state.openPanel = null;
+      state.reanchoredId = null;
+      state.showAddSupp = false;
+      state.toast = "Demo state reset to 19 pre-workout tubs.";
+      render();
+    } else if (act === "dismiss-toast") {
+      state.toast = null;
+      render();
+    } else if (act === "toggle-new-supp") {
+      state.showAddSupp = !state.showAddSupp;
+      render();
+    } else if (act === "submit-new-supp") {
+      submitNewSupplement();
+    } else if (act === "toggle-panel") {
+      const type = btn.dataset.type;
+      const supp = state.supplements.find((s) => s.id === id);
+      const init = {};
+      if (supp && type === "reactivate") {
+        init.srv = 8;
+        init.unit = "week";
+        init.val = supp.lastRatePerWeek || 3;
+      } else if (supp && type === "activate") {
+        init.unit = "week";
+        init.val = supp.lastRatePerWeek || 2;
+      } else if (supp && type === "rate") {
+        init.unit = supp.rateUnit || "week";
+        init.val = init.unit === "day" ? Math.round((supp.ratePerWeek / 7) * 10) / 10 : supp.ratePerWeek;
+      } else if (supp && type === "adjust") {
+        const tub = getActiveTub(supp);
+        init.srv = tub ? tub.remaining : 0;
+      }
+      togglePanel(id, type, init);
+    } else if (act === "close-panel") {
+      state.openPanel = null;
+      render();
+    } else if (act === "adjust-delta") {
+      if (!state.openPanel) return;
+      const supp = state.supplements.find((s) => s.id === id);
+      const tub = supp && getActiveTub(supp);
+      if (!tub) return;
+      const delta = Number(btn.dataset.delta);
+      const rawCur = state.openPanel.draft.srv;
+      const cur = rawCur === "" || rawCur === undefined || rawCur === null || Number.isNaN(Number(rawCur))
+        ? (rawCur === "" ? 0 : tub.remaining)
+        : Number(rawCur);
+      state.openPanel.draft.srv = Math.max(0, Math.min(tub.count, Math.round(cur + delta)));
+      render();
+    } else if (act === "adjust-full") {
+      if (!state.openPanel) return;
+      const supp = state.supplements.find((s) => s.id === id);
+      const tub = supp && getActiveTub(supp);
+      if (!tub) return;
+      state.openPanel.draft.srv = tub.count;
+      render();
+    } else if (act === "save-adjust") {
+      saveAdjust(id);
+    } else if (act === "open-spare") {
+      activateNextSpare(id);
+    } else if (act === "deactivate") {
+      deactivateSupp(id);
+    } else if (act === "panel-unit") {
+      if (!state.openPanel) return;
+      const prevUnit = state.openPanel.draft.unit || "week";
+      const nextUnit = btn.dataset.unit;
+      if (prevUnit !== nextUnit) {
+        const curVal = Number(state.openPanel.draft.val ?? 2);
+        state.openPanel.draft.val = nextUnit === "day"
+          ? Math.max(0.5, Math.round((curVal / 7) * 10) / 10)
+          : Math.max(1, Math.round(curVal * 7));
+        state.openPanel.draft.unit = nextUnit;
+        render();
+      }
+    } else if (act === "preset-rate") {
+      if (!state.openPanel) return;
+      state.openPanel.draft.val = Number(btn.dataset.val);
+      state.openPanel.draft.unit = btn.dataset.unit;
+      render();
+    } else if (act === "save-rate") {
+      const supp = state.supplements.find((s) => s.id === id);
+      if (!supp || !state.openPanel) return;
+      const unit = state.openPanel.draft.unit || "week";
+      const val = Number(state.openPanel.draft.val ?? 2);
+      const weekly = unit === "day" ? val * 7 : val;
+      if (weekly > 0) {
+        supp.ratePerWeek = weekly;
+        supp.rateUnit = unit;
+        supp.lastRatePerWeek = weekly;
+        state.openPanel = null;
+        state.reanchoredId = id;
+        showToast(`Updated ${supp.flavor} cadence to ${formatRate(weekly, unit)}.`);
+        render();
+      }
+    } else if (act === "confirm-activate") {
+      if (!state.openPanel) return;
+      confirmActivate(id, Number(state.openPanel.draft.val ?? 2), state.openPanel.draft.unit || "week");
+    } else if (act === "react-srv-chip") {
+      if (!state.openPanel) return;
+      state.openPanel.draft.srv = Number(btn.dataset.srv);
+      render();
+    } else if (act === "confirm-reactivate") {
+      if (!state.openPanel) return;
+      confirmReactivate(
+        id,
+        Number(state.openPanel.draft.srv ?? 8),
+        Number(state.openPanel.draft.val ?? 3),
+        state.openPanel.draft.unit || "week"
+      );
+    } else if (act === "save-add-tub") {
+      if (!state.openPanel) return;
+      const supp = state.supplements.find((s) => s.id === id);
+      const d = state.openPanel.draft;
+      const lastTub = supp && supp.tubs[supp.tubs.length - 1];
+      confirmAddTub(
+        id,
+        d.count ?? (supp ? supp.jarSize : 30),
+        d.qty ?? 1,
+        d.price ?? (lastTub ? lastTub.price : 39.99),
+        d.purchasedAt ?? TODAY,
+        !!d.activateNow,
+        supp?.lastRatePerWeek || 2,
+        "week"
+      );
+    }
+  });
+
+  root.addEventListener("change", (e) => {
+    const el = e.target;
+    if (el.dataset.new) {
+      const k = el.dataset.new;
+      state.drafts.newSupp[k] = el.type === "checkbox" ? el.checked : el.value;
+      if (k === "activateNow") render();
+    } else if (el.dataset.field && state.openPanel) {
+      const f = el.dataset.field;
+      if (f === "adjust-srv") {
+        const raw = el.value.trim();
+        if (raw === "") {
+          state.openPanel.draft.srv = "";
+        } else {
+          const parsed = parseInt(raw, 10);
+          if (!Number.isNaN(parsed)) state.openPanel.draft.srv = parsed;
+        }
+      }
+      if (f === "panel-rate") state.openPanel.draft.val = parseFloat(el.value) || 0;
+      if (f === "react-srv") state.openPanel.draft.srv = parseInt(el.value, 10) || 1;
+      if (f === "tub-qty") state.openPanel.draft.qty = parseInt(el.value, 10) || 1;
+      if (f === "tub-count") state.openPanel.draft.count = parseInt(el.value, 10) || 30;
+      if (f === "tub-price") state.openPanel.draft.price = parseFloat(el.value) || 0;
+      if (f === "tub-date") state.openPanel.draft.purchasedAt = el.value || TODAY;
+      if (f === "tub-activate") state.openPanel.draft.activateNow = el.checked;
+    }
+  });
+
+  root.addEventListener("input", (e) => {
+    const el = e.target;
+    if (el.dataset.new && el.type !== "checkbox") {
+      state.drafts.newSupp[el.dataset.new] = el.value;
+    } else if (el.dataset.field && state.openPanel) {
+      const f = el.dataset.field;
+      if (f === "adjust-srv") {
+        const raw = el.value.trim();
+        if (raw === "") {
+          state.openPanel.draft.srv = "";
+        } else {
+          const parsed = parseInt(raw, 10);
+          if (!Number.isNaN(parsed)) state.openPanel.draft.srv = parsed;
+        }
+      }
+      if (f === "panel-rate") state.openPanel.draft.val = parseFloat(el.value) || 0;
+      if (f === "react-srv") state.openPanel.draft.srv = parseInt(el.value, 10) || 0;
+      if (f === "tub-qty") state.openPanel.draft.qty = parseInt(el.value, 10) || 1;
+      if (f === "tub-count") state.openPanel.draft.count = parseInt(el.value, 10) || 30;
+      if (f === "tub-price") state.openPanel.draft.price = parseFloat(el.value) || 0;
+      if (f === "tub-date") state.openPanel.draft.purchasedAt = el.value || TODAY;
+    }
+  });
+
+  root.addEventListener("keydown", (e) => {
+    if (!state.openPanel) return;
+    if (e.key === "Enter" && e.target && e.target.dataset && e.target.dataset.field === "adjust-srv") {
+      e.preventDefault();
+      saveAdjust(state.openPanel.id);
+    } else if (e.key === "Escape") {
+      state.openPanel = null;
+      render();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

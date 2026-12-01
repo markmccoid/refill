@@ -22,6 +22,7 @@ import {
   getConsumptionRate,
   getDaysLeft,
   getDosageWeekly,
+  getEffectiveGroupRate,
   getGroupRate,
   getGroupStateForDosages,
   getGroupDaysLeft,
@@ -137,11 +138,12 @@ async function getSubjectStates(
       now,
       g.drainMode === "manualOpen" ? "manualOpen" : "fifo"
     );
+    const effectiveRate = getEffectiveGroupRate(groupLedger, rate);
     const open =
       members.find((m) => m._id === groupLedger.openSupplementId) ??
       members[0] ??
       null;
-    const days = getGroupDaysLeft(groupLedger, rate);
+    const days = getGroupDaysLeft(groupLedger, effectiveRate);
     states.push({
       kind: "group",
       supplementId: null,
@@ -150,7 +152,7 @@ async function getSubjectStates(
       imageUrl: open?.imageUrl ?? null,
       onHand: groupLedger.onHand,
       incomingCount: groupLedger.incomingCount,
-      ratePerDay: rate,
+      ratePerDay: effectiveRate,
       daysLeft: Number.isFinite(days) ? days : null,
       brands: members,
       defaultBrand: open,

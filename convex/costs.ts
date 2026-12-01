@@ -4,6 +4,7 @@ import {
   getConsumptionRate,
   getBottleStatesForDosages,
   getGroupStateForDosages,
+  getEffectiveGroupRate,
   getGroupRate,
   getSpendRatePerDay,
   getLifetimeSpent,
@@ -142,35 +143,97 @@ export const summary = query({
           weekly,
         }))
       );
-      const { openCostPerPill } = getGroupStateForDosages(
+      const groupLedger = getGroupStateForDosages(
         memberBottles,
         g.anchoredAt,
         memberDosages,
-        Date.now(),
+        now,
         g.drainMode === "manualOpen" ? "manualOpen" : "fifo"
       );
+      const effectiveRate = getEffectiveGroupRate(groupLedger, rate);
 
       perSupplement.push({
         supplementId: g._id,
         name: g.name,
-        perMonth: getSpendRatePerDay(rate, openCostPerPill) * 30,
+        perMonth: getSpendRatePerDay(effectiveRate, groupLedger.openCostPerPill) * 30,
         lifetime,
       });
       householdLifetime += lifetime;
 
-      for (const [personId, weekly] of perPersonWeekly) {
-        const perDay = getSpendRatePerDay(weekly / 7, openCostPerPill);
-        perPersonSupplement.push({
-          personId,
-          supplementId: g._id,
-          isGroup: true,
-          name: g.name,
-          pillsPerWeek: weekly,
-          costPerPill: openCostPerPill,
-          perDay,
-          perMonth: perDay * 30,
-        });
-        perPersonDay.set(personId, (perPersonDay.get(personId) ?? 0) + perDay);
+      if (groupLedger.usesPerBottleRates) {
+        const fallbackIds: string[] =
+          perPersonWeekly.size > 0
+            ? [...perPersonWeekly.keys()]
+            : people.length > 0
+              ? [people[0]._id]
+              : [];
+        const attributed = new Map<
+          string,
+          { pillsPerWeek: number; perDay: number }
+        >();
+        for (const s of groupLedger.states) {
+          const bottleRate = s.ratePerDay ?? 0;
+          if (!s.isOpen || bottleRate <= 0) continue;
+          const bottleWeekly = s.bottle.pinnedPillsPerWeek ?? bottleRate * 7;
+          const bottlePerDay = getSpendRatePerDay(bottleRate, s.costPerPill);
+          const pinnedId = s.bottle.pinnedPersonId;
+          const targets: string[] =
+            pinnedId && activePersonIds.has(pinnedId)
+              ? [pinnedId]
+              : fallbackIds;
+          if (targets.length === 0) continue;
+          const shareWeekly = bottleWeekly / targets.length;
+          const sharePerDay = bottlePerDay / targets.length;
+          for (const personId of targets) {
+            const prev = attributed.get(personId) ?? {
+              pillsPerWeek: 0,
+              perDay: 0,
+            };
+            attributed.set(personId, {
+              pillsPerWeek: prev.pillsPerWeek + shareWeekly,
+              perDay: prev.perDay + sharePerDay,
+            });
+          }
+        }
+        for (const [personId, agg] of attributed) {
+          const costPerPill =
+            agg.pillsPerWeek > 0 ? agg.perDay / (agg.pillsPerWeek / 7) : 0;
+          perPersonSupplement.push({
+            personId,
+            supplementId: g._id,
+            isGroup: true,
+            name: g.name,
+            pillsPerWeek: agg.pillsPerWeek,
+            costPerPill,
+            perDay: agg.perDay,
+            perMonth: agg.perDay * 30,
+          });
+          perPersonDay.set(
+            personId,
+            (perPersonDay.get(personId) ?? 0) + agg.perDay
+          );
+        }
+      } else {
+        for (const [personId, weekly] of perPersonWeekly) {
+          const perDay = getSpendRatePerDay(
+            weekly / 7,
+            groupLedger.openCostPerPill
+          );
+          perPersonSupplement.push({
+            personId,
+            supplementId: g._id,
+            isGroup: true,
+            name: g.name,
+            pillsPerWeek: weekly,
+            costPerPill: groupLedger.openCostPerPill,
+            perDay,
+            perMonth: perDay * 30,
+          });
+          perPersonDay.set(
+            personId,
+            (perPersonDay.get(personId) ?? 0) + perDay
+          );
+        }
       }
     }
 

@@ -116,6 +116,13 @@ export default defineSchema({
     remainingAtAnchor: v.number(),
     // ADR-0010: activated in a manualOpen group. Ignored in FIFO groups.
     pinnedOpen: v.optional(v.boolean()),
+    pinnedPillsPerWeek: v.optional(v.number()),
+    lastPillsPerWeek: v.optional(v.number()),
+    pinnedPersonId: v.optional(v.id("people")),
+    deactivatedAt: v.optional(v.number()),
+    deactivatedReason: v.optional(
+      v.union(v.literal("emptied"), v.literal("paused"))
+    ),
   })
     .index("by_supplement", ["supplementId"])
     .index("by_household", ["householdId"]),

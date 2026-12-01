@@ -1,6 +1,6 @@
 import { mutation, query, MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
-import { Id } from "./_generated/dataModel";
+import { Doc, Id } from "./_generated/dataModel";
 import { reanchorFor, refreshForecastCacheFor } from "./consumption";
 import { requireSupplementAccess } from "./authz";
 import { linkPurchaseUrl } from "./retailers";
@@ -17,6 +17,13 @@ export const bottleDoc = v.object({
   purchasedAt: v.number(),
   remainingAtAnchor: v.number(),
   pinnedOpen: v.optional(v.boolean()),
+  pinnedPillsPerWeek: v.optional(v.number()),
+  lastPillsPerWeek: v.optional(v.number()),
+  pinnedPersonId: v.optional(v.id("people")),
+  deactivatedAt: v.optional(v.number()),
+  deactivatedReason: v.optional(
+    v.union(v.literal("emptied"), v.literal("paused"))
+  ),
 });
 
 /** Resync the supplement's quantityAnchor cache = Σ bottle.remainingAtAnchor. */
@@ -124,7 +131,7 @@ export const update = mutation({
     const current = await ctx.db.get(id);
     if (!current) return null;
 
-    const patch: Record<string, number | string | boolean | undefined> = {};
+    const patch: Partial<Omit<Doc<"bottles">, "_id" | "_creationTime">> = {};
     if (price !== undefined) patch.price = price;
     if (purchaseUrl !== undefined) {
       const url = purchaseUrl.trim();
@@ -142,10 +149,16 @@ export const update = mutation({
     }
     if (purchasedAt !== undefined) patch.purchasedAt = purchasedAt;
     if (count !== undefined) {
+      const nextRemaining = Math.min(current.remainingAtAnchor, count);
       patch.count = count;
-      patch.remainingAtAnchor = Math.min(current.remainingAtAnchor, count);
-      if (Math.min(current.remainingAtAnchor, count) <= 0) {
+      patch.remainingAtAnchor = nextRemaining;
+      if (nextRemaining <= 0) {
         patch.pinnedOpen = undefined;
+        patch.lastPillsPerWeek =
+          current.pinnedPillsPerWeek ?? current.lastPillsPerWeek;
+        patch.pinnedPillsPerWeek = undefined;
+        patch.deactivatedAt = current.deactivatedAt ?? Date.now();
+        patch.deactivatedReason = "emptied";
       }
     }
     await ctx.db.patch(id, patch);
@@ -188,12 +201,25 @@ export const recount = mutation({
     await reanchorFor(ctx, bottle.supplementId);
     const current = await ctx.db.get(id);
     if (!current) return null;
-    await ctx.db.patch(id, {
-      remainingAtAnchor: Math.max(0, Math.min(remaining, current.count)),
-      ...(Math.max(0, Math.min(remaining, current.count)) <= 0
-        ? { pinnedOpen: undefined }
-        : {}),
-    });
+    const clamped = Math.max(0, Math.min(remaining, current.count));
+    if (clamped <= 0) {
+      await ctx.db.patch(id, {
+        remainingAtAnchor: 0,
+        pinnedOpen: undefined,
+        lastPillsPerWeek:
+          current.pinnedPillsPerWeek ?? current.lastPillsPerWeek,
+        pinnedPillsPerWeek: undefined,
+        deactivatedAt: current.deactivatedAt ?? Date.now(),
+        deactivatedReason: "emptied",
+      });
+    } else {
+      await ctx.db.patch(id, {
+        remainingAtAnchor: clamped,
+        ...(current.deactivatedReason === "emptied"
+          ? { deactivatedAt: undefined, deactivatedReason: undefined }
+          : {}),
+      });
+    }
     await syncAnchorCache(ctx, bottle.supplementId);
     await refreshForecastCacheFor(ctx, bottle.supplementId);
     return await ctx.db.get(id);
